@@ -131,6 +131,14 @@ def chat(system_prompt: str, user_text: str, model: str,
         "max_tokens": max_tokens,
         "temperature": temperature,
         "stream": True,
+        # Disable the model's thinking. Without this the 27B emits its
+        # chain-of-thought as `content` (Ollama's OpenAI shim does not split
+        # it out for this GGUF), then degenerates into a repetition loop
+        # ("Very good. Very good. ...") until it hits max_tokens — ~24s and a
+        # garbage answer per call, which is why a run took 15 min and the
+        # speaker map came out unparseable. With reasoning_effort=none the
+        # same call returns the clean answer in ~2s.
+        "reasoning_effort": "none",
     }
     req = urllib.request.Request(
         f"{API_BASE}/v1/chat/completions",
