@@ -222,13 +222,76 @@ print("LLM=%s;WX=%s;FW=%s" % (llm, wx, fw))
 }
 
 # ------------------------------------------------------------------
-# pod_unload_llm <model-id>  — drop an Ollama model from VRAM.
-#   `ollama stop` first, falling back to /api/generate keep_alive:0.
+# pod_ollama_models — resident Ollama model names, one per line.
+#   prints nothing when none are loaded; returns 1 if /api/ps is
+#   unreadable, so callers can tell "empty" apart from "unknown".
 # ------------------------------------------------------------------
-pod_unload_llm() {
-  local m="$1"
-  [[ -n "$m" && "$m" != "-" && "$m" != "?" ]] || return 0
-  pod_ssh "ollama stop '$m' >/dev/null 2>&1 || curl -s --max-time 60 '$POD_OLLAMA/api/generate' -d '{\"model\":\"$m\",\"prompt\":\"\",\"keep_alive\":0}' >/dev/null" || true
+pod_ollama_models() {
+  pod_ssh "curl -s --max-time 15 '$POD_OLLAMA/api/ps'; exit 0" | python3 -c '
+import sys, json
+try:
+    d = json.loads(sys.stdin.read())
+except Exception:
+    sys.exit(1)
+for m in (d.get("models") or []):
+    n = m.get("name")
+    if n:
+        print(n)
+'
+}
+
+# ------------------------------------------------------------------
+# pod_eject_ollama — aggressively eject EVERY resident Ollama model.
+#   Each attempt runs `ollama stop` AND /api/generate keep_alive:0 for
+#   every loaded model, then re-checks /api/ps; up to 3 attempts. Last
+#   resort kills the model-runner process (Ollama reloads on demand).
+#   Returns 0 only when /api/ps is verifiably empty.
+# ------------------------------------------------------------------
+pod_eject_ollama() {
+  local attempt models rc m
+  for attempt in 1 2 3; do
+    models=$(pod_ollama_models); rc=$?
+    if [[ $rc -ne 0 ]]; then
+      echo "[$(ts)] ensure_model: /api/ps unreadable on attempt $attempt" >&2
+      sleep 2
+      continue
+    fi
+    [[ -n "$models" ]] || return 0
+    while IFS= read -r m; do
+      [[ -n "$m" ]] || continue
+      pod_ssh "ollama stop '$m' >/dev/null 2>&1; curl -s --max-time 60 '$POD_OLLAMA/api/generate' -d '{\"model\":\"$m\",\"prompt\":\"\",\"keep_alive\":0}' >/dev/null 2>&1; exit 0" || true
+    done <<< "$models"
+    sleep 2
+  done
+  echo "[$(ts)] ensure_model: Ollama still holding VRAM after 3 attempts — killing the model runner" >&2
+  pod_ssh "pkill -f llama-server >/dev/null 2>&1; pkill -f 'ollama runner' >/dev/null 2>&1; exit 0" || true
+  sleep 3
+  models=$(pod_ollama_models); rc=$?
+  [[ $rc -eq 0 && -z "$models" ]]
+}
+
+# ------------------------------------------------------------------
+# pod_restart_subtitler — hard restart of the pod subtitler over SSH.
+#   Drops whisperx from VRAM (the server no longer pre-warms it) and
+#   waits for /health to answer again.
+# ------------------------------------------------------------------
+pod_restart_subtitler() {
+  local i
+  ssh "${POD_SSH_OPTS[@]}" -n "$POD_HOST" '
+    PID=$(ss -ltnp 2>/dev/null | grep ":8001" | grep -oE "pid=[0-9]+" | head -1 | cut -d= -f2)
+    [ -n "$PID" ] && kill "$PID" 2>/dev/null
+    sleep 2
+    cd /opt/subtitler || exit 1
+    HF_TOKEN="$(cat /root/.cache/huggingface/token)" TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 setsid bash -c "/opt/subtitler/venv/bin/uvicorn server:app --host 127.0.0.1 --port 8001 --workers 1" >>/opt/subtitler/server.log 2>&1 </dev/null &
+    exit 0
+  ' >/dev/null 2>&1
+  for i in $(seq 1 20); do
+    if pod_ssh "curl -s --max-time 5 -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer $POD_TOKEN' '$POD_SUBS/health'; exit 0" | grep -q 200; then
+      return 0
+    fi
+    sleep 2
+  done
+  return 1
 }
 
 # ------------------------------------------------------------------
@@ -245,12 +308,11 @@ pod_free_subtitler_gpu() {
     echo "[$(ts)] ensure_model: subtitler /unload OK (whisperx freed)" >&2
     return 0
   fi
-  echo "ensure_model: cannot free the subtitler's whisperx from VRAM (POST $POD_SUBS/unload -> HTTP ${code:-<none>})." >&2
-  echo "ensure_model: POD-SIDE CHANGE REQUIRED — add an unload endpoint to /opt/subtitler/server.py, e.g.:" >&2
-  echo "               @app.post('/unload')  ->  set _wx_model=_wx_diarize=None (and _model=None if desired);" >&2
-  echo "               gc.collect(); torch.cuda.empty_cache(); return {'ok': True}" >&2
-  echo "               then restart the subtitler once. A bare restart is NOT a fix (startup re-warms whisperx)." >&2
-  return 1
+  echo "[$(ts)] ensure_model: subtitler has no /unload endpoint (HTTP ${code:-<none>}) — restarting it over SSH to drop whisperx" >&2
+  pod_restart_subtitler \
+    || { echo "ensure_model: could not free the subtitler's whisperx" >&2; return 1; }
+  echo "[$(ts)] ensure_model: subtitler restarted — whisperx freed" >&2
+  return 0
 }
 
 # ------------------------------------------------------------------
@@ -278,7 +340,7 @@ ensure_model() {
     if [[ "$wx" == "1" ]]; then
       pod_free_subtitler_gpu || return 1
     fi
-    pod_unload_llm "$llm"
+    pod_eject_ollama || true
     pod_ssh "curl -s --max-time 900 '$POD_OLLAMA/api/generate' -d '{\"model\":\"$want\",\"prompt\":\"hi\",\"keep_alive\":-1,\"options\":{\"num_predict\":1}}' >/dev/null" \
       || { echo "ensure_model: failed to load LLM '$want' on pod" >&2; return 1; }
     state=$(pod_gpu_state) || return 1
@@ -298,8 +360,8 @@ ensure_model() {
       echo "ensure_model: subtitler /health unreadable — is uvicorn :8001 running on the pod?" >&2
       return 1
     fi
-    echo "[$(ts)] ensure_model: freeing LLM so diarization model '$want' can load" >&2
-    pod_unload_llm "$llm"
+    echo "[$(ts)] ensure_model: ejecting all Ollama models so diarization ('$want') can load" >&2
+    pod_eject_ollama || { echo "ensure_model: could not eject Ollama models from the GPU — refusing to start diarization (it would OOM)" >&2; return 1; }
     # whisperx lazy-loads on the next /diarize now that VRAM is free; the
     # server retries the load on every request while _wx_model is None.
     return 0
