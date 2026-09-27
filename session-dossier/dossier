@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # dossier — single self-contained script. No external script calls.
-# usage: dossier <dir-or-glob> [more dirs/globs]
+# usage: dossier <dir|file|glob> [more targets]
+#   dir   -> collection of every media file in it  -> DOSSIER-<dir>.md
+#   file  -> one-file collection                   -> DOSSIER-<stem>.md
+#   glob  -> matched files and/or dirs (quoted or unquoted)
 set -uo pipefail
 
 # ------------------------------------------------------------------
@@ -35,13 +38,92 @@ LLM_MODEL="hf.co/mradermacher/Huihui-Qwen3.6-27B-abliterated-GGUF:Q4_K_M" # Olla
 ts() { date '+%H:%M:%S'; }
 
 # ------------------------------------------------------------------
-# build_target_list: greedy join of args into real dirs.
-# Handles: unquoted spaces, quoted globs, unquoted globs, multiples.
+# is_media <path>  — true for the media extensions group_sessions.py
+# accepts (.mp4 .mkv .mov .avi .m4v .ts .webm .wmv .mpg .mpeg).
+# ------------------------------------------------------------------
+is_media() {
+  case "${1,,}" in
+    *.mp4|*.mkv|*.mov|*.avi|*.m4v|*.ts|*.webm|*.wmv|*.mpg|*.mpeg) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# ------------------------------------------------------------------
+# sel_hash <abs-path> ...  — stable 8-hex digest of the (sorted)
+# selection, so a given file collection always maps to the same work
+# dir (resume keeps working) while distinct collections never collide.
+# ------------------------------------------------------------------
+sel_hash() {
+  printf '%s\n' "$@" | sort | sha1sum | cut -c1-8
+}
+
+# ------------------------------------------------------------------
+# make_dir_target <dir>  — record for a DIRECTORY target.
+#   anchor  = the dir as typed   (SRTs + output live here)
+#   label   = canonical dir basename
+#   workdir = <dir>/_dossier     (unchanged)
+#   scandir = <dir>
+# ------------------------------------------------------------------
+make_dir_target() {
+  local dir="$1" label
+  label="$(basename "$(readlink -f "$dir")")"
+  printf 'dir|%s|%s|%s|%s|%s\n' \
+    "$dir" "$label" "$dir/_dossier" "$dir/DOSSIER-$label.md" "$dir"
+}
+
+# ------------------------------------------------------------------
+# make_file_target <file> ...  — record for a single FILE or a file
+# collection.  Records the selected absolute paths in
+# <workdir>/selection.txt; phase1 turns that into a symlink stage so
+# the UNCHANGED group_sessions.py sees exactly this selection.
+#   anchor  = common parent dir, or $PWD when the parents differ
+#   label   = file stem (1 file) | common parent basename (>=2 files,
+#             one parent) | "collection" (>=2 files, several parents)
+#   workdir = <anchor>/_dossier/<label>.<hash>
+#   scandir = <workdir>/stage
+# ------------------------------------------------------------------
+make_file_target() {
+  local -a files=() abs=() parents=()
+  local -A seen=()
+  local f p label anchor hash workdir outpath stage
+  for f in "$@"; do files+=( "$f" ); done
+  for f in "${files[@]}"; do abs+=( "$(readlink -f "$f")" ); done
+
+  for p in "${abs[@]}"; do seen["$(dirname "$p")"]=1; done
+  parents=( "${!seen[@]}" )
+
+  if [[ ${#files[@]} -eq 1 ]]; then
+    anchor="$(dirname "${abs[0]}")"
+    label="$(basename "${abs[0]}")"
+    label="${label%.*}"
+  elif [[ ${#parents[@]} -eq 1 ]]; then
+    anchor="${parents[0]}"
+    label="$(basename "$anchor")"
+  else
+    anchor="$(pwd)"
+    label="collection"
+  fi
+
+  hash="$(sel_hash "${abs[@]}")"
+  workdir="$anchor/_dossier/$label.$hash"
+  outpath="$anchor/DOSSIER-$label.md"
+  stage="$workdir/stage"
+  mkdir -p "$workdir"
+  printf '%s\n' "${abs[@]}" > "$workdir/selection.txt"
+  printf 'file|%s|%s|%s|%s|%s\n' "$anchor" "$label" "$workdir" "$outpath" "$stage"
+}
+
+# ------------------------------------------------------------------
+# build_target_list: greedy join of args into real DIRECTORIES or
+# existing MEDIA FILES, plus expansion of quoted/unquoted globs.
+# Prints one record per target: kind|anchor|label|workdir|outpath|scandir
+# (see make_*_target).  Consecutive matched FILES collapse into ONE
+# file-collection target; a DIRECTORY always closes the current group.
 # ------------------------------------------------------------------
 build_target_list() {
-  local -a out=()
+  local -a out=() pending=()
   local cur="" a m
-  local -a matches
+  local -a mdirs mfiles
   local _old_ifs
 
   for a in "$@"; do
@@ -51,68 +133,66 @@ build_target_list() {
       cur="$cur $a"
     fi
 
+    # --- existing directory -------------------------------------
     if [[ -d "$cur" ]]; then
-      out+=( "$cur" )
+      if [[ ${#pending[@]} -gt 0 ]]; then out+=( "$(make_file_target "${pending[@]}")" ); pending=(); fi
+      out+=( "$(make_dir_target "$cur")" )
       cur=""
       continue
     fi
 
-    # Glob chars anywhere in the accumulator (* ? [).
+    # --- existing media file ------------------------------------
+    if [[ -f "$cur" ]] && is_media "$cur"; then
+      pending+=( "$cur" )
+      cur=""
+      continue
+    fi
+
+    # --- glob chars anywhere in the accumulator (* ? [) ----------
     if [[ "$cur" == *[\*\?\[]* ]]; then
-      matches=()
+      mdirs=(); mfiles=()
       shopt -s nullglob
       _old_ifs=$IFS
       IFS=
       for m in $cur; do
-        [[ -d "$m" ]] && matches+=( "$m" )
+        if [[ -d "$m" ]]; then
+          mdirs+=( "$m" )
+        elif [[ -f "$m" ]] && is_media "$m"; then
+          mfiles+=( "$m" )
+        fi
       done
       IFS=$_old_ifs
       shopt -u nullglob
-      if [[ ${#matches[@]} -gt 0 ]]; then
-        out+=( "${matches[@]}" )
+      if [[ ${#mdirs[@]} -gt 0 || ${#mfiles[@]} -gt 0 ]]; then
+        for m in "${mdirs[@]}"; do
+          if [[ ${#pending[@]} -gt 0 ]]; then out+=( "$(make_file_target "${pending[@]}")" ); pending=(); fi
+          out+=( "$(make_dir_target "$m")" )
+        done
+        for m in "${mfiles[@]}"; do pending+=( "$m" ); done
         cur=""
         continue
       fi
     fi
   done
 
-  if [[ -n "$cur" ]]; then
-    if [[ -d "$cur" ]]; then
-      out+=( "$cur" )
-    elif [[ "$cur" == *[\*\?\[]* ]]; then
-      matches=()
-      shopt -s nullglob
-      _old_ifs=$IFS
-      IFS=
-      for m in $cur; do
-        [[ -d "$m" ]] && matches+=( "$m" )
-      done
-      IFS=$_old_ifs
-      shopt -u nullglob
-      if [[ ${#matches[@]} -gt 0 ]]; then
-        out+=( "${matches[@]}" )
-      else
-        echo "no dir matched: $cur" >&2
-        return 1
-      fi
-    else
-      echo "no dir matched: $cur" >&2
-      return 1
-    fi
-  fi
+  [[ -z "$cur" ]] || { echo "no target matched: $cur" >&2; return 1; }
+  if [[ ${#pending[@]} -gt 0 ]]; then out+=( "$(make_file_target "${pending[@]}")" ); pending=(); fi
+  [[ ${#out[@]} -gt 0 ]] || { echo "no target matched: $*" >&2; return 1; }
 
   printf '%s\n' "${out[@]}"
 }
 
 # ------------------------------------------------------------------
-# group_sessions <dir> -> writes <dir>/_dossier/sessions.json
+# group_sessions <dir> [outjson]
+#   writes <outjson> (default <dir>/_dossier/sessions.json); returns
+#   non-zero when the scan yields no sessions.
 # ------------------------------------------------------------------
 group_sessions() {
   local dir="$1"
-  local workdir="$dir/_dossier"
-  mkdir -p "$workdir"
-  python3 "$SD/group_sessions.py" "$dir" --json > "$workdir/sessions.json" || return 1
-  python3 - "$workdir/sessions.json" <<'PYEOF'
+  local outjson="${2:-$dir/_dossier/sessions.json}"
+  mkdir -p "$(dirname "$outjson")"
+  python3 "$SD/group_sessions.py" "$dir" --json > "$outjson" || return 1
+  python3 - "$outjson" <<'PYEOF'
 import json, sys
 d = json.load(open(sys.argv[1]))
 sessions = d["sessions"] if isinstance(d, dict) else d
@@ -372,15 +452,26 @@ ensure_model() {
 }
 
 # ------------------------------------------------------------------
-# phase1_diarize <dir>
+# phase1_diarize <scandir> <workdir>
 # ------------------------------------------------------------------
 phase1_diarize() {
-  local dir="$1"
-  local workdir="$dir/_dossier"
+  local scandir="$1" workdir="$2"
   mkdir -p "$workdir"
 
-  if ! group_sessions "$dir"; then
-    echo "  no sessions matched in $dir" >> "$LOG"
+  # file/collection targets: materialise the recorded selection as a
+  # symlink stage so the UNCHANGED group_sessions.py sees exactly these
+  # files (it scans a dir; a file path would widen to its parent).
+  if [[ -s "$workdir/selection.txt" ]]; then
+    local sel
+    mkdir -p "$scandir"
+    while IFS= read -r sel; do
+      [[ -n "$sel" ]] || continue
+      ln -sf "$sel" "$scandir/$(basename "$sel")"
+    done < "$workdir/selection.txt"
+  fi
+
+  if ! group_sessions "$scandir" "$workdir/sessions.json"; then
+    echo "  no sessions matched in $scandir" >> "$LOG"
     return 1
   fi
 
@@ -418,12 +509,23 @@ phase1_diarize() {
 }
 
 # ------------------------------------------------------------------
-# phase2_analyze <dir>
+# report_is_stale <report.md>  — true if a session report should be
+# REGENERATED: the pipeline's own bail-out output, or a report with no
+# fact bullets at all (e.g. produced before the exhaustive-prompt fix).
+# ------------------------------------------------------------------
+report_is_stale() {
+  local f="$1"
+  [[ -s "$f" ]] || return 0
+  grep -qE '_No extractable facts\._|_Empty transcript\._' "$f" && return 0
+  ! grep -q '^- ' "$f"
+}
+
+# ------------------------------------------------------------------
+# phase2_analyze <workdir> <srtdir> <outpath>
 # ------------------------------------------------------------------
 phase2_analyze() {
-  local dir="$1"
-  local workdir="$dir/_dossier"
-  [[ -d "$workdir" ]] || { echo "  no _dossier in $dir" >> "$LOG"; return 1; }
+  local workdir="$1" srtdir="$2" outpath="$3"
+  [[ -d "$workdir" ]] || { echo "  no workdir $workdir" >> "$LOG"; return 1; }
 
   local json out id size c
   local -a jsons reports
@@ -439,7 +541,7 @@ phase2_analyze() {
     [[ "$json" == */sessions.json ]] && continue
     out="${json%.json}"
     id="$(basename "$out")"
-    if [[ -s "$out.report.md" ]]; then
+    if [[ -s "$out.report.md" ]] && ! report_is_stale "$out.report.md"; then
       echo "  skip $id (report exists)" >> "$LOG"
       continue
     fi
@@ -454,7 +556,7 @@ phase2_analyze() {
     apply_speaker_map "$out.raw.txt" "$out.speakermap.txt" "$out.txt" \
       || { echo "  speaker map apply failed $id" >> "$LOG"; continue; }
 
-    split_speaker_srts "$out.json" "$out.manifest.tsv" "$dir" \
+    split_speaker_srts "$out.json" "$out.manifest.tsv" "$srtdir" \
       || echo "  warn: srt split failed $id" >> "$LOG"
 
     size=$(stat -c%s "$out.txt")
@@ -483,29 +585,39 @@ phase2_analyze() {
     return 1
   fi
 
-  local subj all
-  subj=$(basename "$(readlink -f "$dir")")
+  local all
   all="$workdir/.all.md"
   cat "${reports[@]}" > "$all"
-  llm_call subject_dossier < "$all" > "$dir/DOSSIER-${subj}.md" \
-    || { echo "  subject dossier failed $dir" >> "$LOG"; rm -f "$all"; return 1; }
+  llm_call subject_dossier < "$all" > "$outpath" \
+    || { echo "  subject dossier failed $outpath" >> "$LOG"; rm -f "$all"; return 1; }
   rm -f "$all"
 }
 
 # ==================================================================
 # main
 # ==================================================================
-[[ $# -ge 1 ]] || { echo "usage: dossier <dir-or-glob> [more]" >&2; exit 1; }
+[[ $# -ge 1 ]] || { echo "usage: dossier <dir|file|glob> [more targets]" >&2; exit 1; }
 
-mapfile -t TARGETS < <(build_target_list "$@") || exit 1
-[[ ${#TARGETS[@]} -gt 0 ]] || { echo "no dir matched: $*" >&2; exit 1; }
+mapfile -t TARGETS < <(build_target_list "$@")
+[[ ${#TARGETS[@]} -gt 0 ]] || { echo "no target matched: $*" >&2; exit 1; }
 
-echo "[$(ts)] PHASE 1: diarization (${#TARGETS[@]} dirs)" | tee -a "$LOG"
+# unpack each record: kind|anchor|label|workdir|outpath|scandir
+declare -a T_ANCHOR=() T_WORKDIR=() T_OUT=() T_SCAN=() T_SRT=()
+for t in "${TARGETS[@]}"; do
+  IFS='|' read -r kind anchor label workdir outpath scandir <<< "$t"
+  T_ANCHOR+=( "$anchor" )
+  T_WORKDIR+=( "$workdir" )
+  T_OUT+=( "$outpath" )
+  T_SCAN+=( "$scandir" )
+  T_SRT+=( "$anchor" )
+done
+
+echo "[$(ts)] PHASE 1: diarization (${#TARGETS[@]} targets)" | tee -a "$LOG"
 ensure_model "$DIAR_MODEL" \
   || { echo "[$(ts)] FATAL: could not make diarization model ('$DIAR_MODEL') resident" | tee -a "$LOG" >&2; exit 1; }
-for d in "${TARGETS[@]}"; do
-  echo "[$(ts)]   $d" | tee -a "$LOG"
-  if phase1_diarize "$d"; then
+for i in "${!TARGETS[@]}"; do
+  echo "[$(ts)]   ${T_ANCHOR[$i]} -> ${T_WORKDIR[$i]}" | tee -a "$LOG"
+  if phase1_diarize "${T_SCAN[$i]}" "${T_WORKDIR[$i]}"; then
     echo "[$(ts)]     done" | tee -a "$LOG"
   else
     echo "[$(ts)]     FAILED (see $LOG)" | tee -a "$LOG"
@@ -515,10 +627,10 @@ done
 echo "[$(ts)] PHASE 2: analysis" | tee -a "$LOG"
 ensure_model "$LLM_MODEL" \
   || { echo "[$(ts)] FATAL: could not make LLM model resident" | tee -a "$LOG" >&2; exit 1; }
-for d in "${TARGETS[@]}"; do
-  echo "[$(ts)]   $d" | tee -a "$LOG"
-  if phase2_analyze "$d"; then
-    echo "[$(ts)]     done -> $d/DOSSIER-$(basename "$(readlink -f "$d")").md" | tee -a "$LOG"
+for i in "${!TARGETS[@]}"; do
+  echo "[$(ts)]   ${T_ANCHOR[$i]}" | tee -a "$LOG"
+  if phase2_analyze "${T_WORKDIR[$i]}" "${T_SRT[$i]}" "${T_OUT[$i]}"; then
+    echo "[$(ts)]     done -> ${T_OUT[$i]}" | tee -a "$LOG"
   else
     echo "[$(ts)]     FAILED (see $LOG)" | tee -a "$LOG"
   fi
