@@ -492,7 +492,17 @@ phase1_diarize() {
     if [[ ! -s "$out.flac" ]]; then
       build_session_audio "$out" "${clips[@]}" || { echo "  audio build failed $id" >> "$LOG"; continue; }
     fi
-    pod_diarize "$out.flac" "$out.json" || { echo "  diarize failed $id" >> "$LOG"; continue; }
+    # whisperx needs the GPU clear of Ollama models. Eject before EVERY
+    # session (a no-op when nothing is resident) so a leftover or
+    # concurrently-loaded LLM cannot OOM the diarization; retry once.
+    pod_eject_ollama >/dev/null 2>&1 || true
+    if ! pod_diarize "$out.flac" "$out.json"; then
+      echo "  diarize failed $id — retrying after ejecting GPU models" >> "$LOG"
+      pod_eject_ollama >/dev/null 2>&1 || true
+      sleep 3
+      pod_diarize "$out.flac" "$out.json" \
+        || { echo "  diarize failed $id (retry)" >> "$LOG"; continue; }
+    fi
     rm -f "$out.flac"
   done < <(iter_sessions "$workdir")
 
