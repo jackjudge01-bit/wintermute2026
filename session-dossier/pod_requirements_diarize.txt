@@ -1,0 +1,19 @@
+# Diarization endpoint requirements for pod_server_v2.py
+#
+# Install into the existing venv on the pod:
+#   PIP_CACHE_DIR=/tmp/pipcache TMPDIR=/tmp \
+#     /opt/subtitler/venv/bin/pip install -r /opt/subtitler/pod_requirements_diarize.txt
+# (/workspace is 100% full — redirect pip cache + tmp to the container disk.)
+#
+# HF_TOKEN env var is REQUIRED at runtime (gated model pyannote/speaker-diarization-3.1).
+#   - Token at https://huggingface.co/settings/tokens ; accept terms on
+#     pyannote/speaker-diarization-3.1 and pyannote/segmentation-3.0
+#
+# Version notes (from live install attempt 2026-09-26):
+#   - whisperx 3.1.1 pins pyannote.audio==3.1.1 -> conflict; use 3.7.x which
+#     pairs with pyannote 3.3.x.
+#   - torch/torchaudio: already present for faster-whisper; let pip resolve.
+#   - numpy 2.x is fine with current whisperx/pyannote lines; do NOT pin 1.x.
+
+whisperx>=3.7,<4
+pyannote.audio>=3.3,<3.4

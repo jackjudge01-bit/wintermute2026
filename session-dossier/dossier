@@ -1,0 +1,465 @@
+#!/usr/bin/env bash
+# dossier — single self-contained script. No external script calls.
+# usage: dossier <dir-or-glob> [more dirs/globs]
+set -uo pipefail
+
+# ------------------------------------------------------------------
+# resolve real script dir (for locating sibling python helpers ONLY)
+# ------------------------------------------------------------------
+SOURCE="${BASH_SOURCE[0]}"
+while [[ -L "$SOURCE" ]]; do
+  SD="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+  SOURCE="$(readlink "$SOURCE")"
+  [[ $SOURCE != /* ]] && SOURCE="$SD/$SOURCE"
+done
+SD="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+LOG=/home/jack/session-dossier/dossier.log
+CHUNK_CHARS=45000
+
+# ------------------------------------------------------------------
+# pod GPU-model swap config (used by ensure_model)
+# ------------------------------------------------------------------
+POD_HOST="root@216.249.100.66"
+POD_PORT="21090"
+POD_SSH_OPTS=(-o StrictHostKeyChecking=no -o ConnectTimeout=15 -o BatchMode=yes -p "$POD_PORT")
+POD_EDGE="https://1zf8hs8aewguml-8080.proxy.runpod.net"
+POD_TOKEN="c3b059432cefd530e0531d1cdf14e13ef506440cda268e55b377e1817f5b2e58"
+POD_UA="Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+POD_OLLAMA="http://127.0.0.1:11434"   # Ollama control API (pod-local; reach via SSH)
+POD_SUBS="http://127.0.0.1:8001"      # subtitler (pod-local; reach via SSH)
+
+# The two models the pipeline swaps between.
+DIAR_MODEL="large-v3"                                                     # subtitler whisperx ASR + diarization
+LLM_MODEL="hf.co/mradermacher/Huihui-Qwen3.6-27B-abliterated-GGUF:Q4_K_M" # Ollama OpenAI-compatible server
+
+ts() { date '+%H:%M:%S'; }
+
+# ------------------------------------------------------------------
+# build_target_list: greedy join of args into real dirs.
+# Handles: unquoted spaces, quoted globs, unquoted globs, multiples.
+# ------------------------------------------------------------------
+build_target_list() {
+  local -a out=()
+  local cur="" a m
+  local -a matches
+  local _old_ifs
+
+  for a in "$@"; do
+    if [[ -z "$cur" ]]; then
+      cur="$a"
+    else
+      cur="$cur $a"
+    fi
+
+    if [[ -d "$cur" ]]; then
+      out+=( "$cur" )
+      cur=""
+      continue
+    fi
+
+    # Glob chars anywhere in the accumulator (* ? [).
+    if [[ "$cur" == *[\*\?\[]* ]]; then
+      matches=()
+      shopt -s nullglob
+      _old_ifs=$IFS
+      IFS=
+      for m in $cur; do
+        [[ -d "$m" ]] && matches+=( "$m" )
+      done
+      IFS=$_old_ifs
+      shopt -u nullglob
+      if [[ ${#matches[@]} -gt 0 ]]; then
+        out+=( "${matches[@]}" )
+        cur=""
+        continue
+      fi
+    fi
+  done
+
+  if [[ -n "$cur" ]]; then
+    if [[ -d "$cur" ]]; then
+      out+=( "$cur" )
+    elif [[ "$cur" == *[\*\?\[]* ]]; then
+      matches=()
+      shopt -s nullglob
+      _old_ifs=$IFS
+      IFS=
+      for m in $cur; do
+        [[ -d "$m" ]] && matches+=( "$m" )
+      done
+      IFS=$_old_ifs
+      shopt -u nullglob
+      if [[ ${#matches[@]} -gt 0 ]]; then
+        out+=( "${matches[@]}" )
+      else
+        echo "no dir matched: $cur" >&2
+        return 1
+      fi
+    else
+      echo "no dir matched: $cur" >&2
+      return 1
+    fi
+  fi
+
+  printf '%s\n' "${out[@]}"
+}
+
+# ------------------------------------------------------------------
+# group_sessions <dir> -> writes <dir>/_dossier/sessions.json
+# ------------------------------------------------------------------
+group_sessions() {
+  local dir="$1"
+  local workdir="$dir/_dossier"
+  mkdir -p "$workdir"
+  python3 "$SD/group_sessions.py" "$dir" --json > "$workdir/sessions.json" || return 1
+  python3 - "$workdir/sessions.json" <<'PYEOF'
+import json, sys
+d = json.load(open(sys.argv[1]))
+sessions = d["sessions"] if isinstance(d, dict) else d
+sys.exit(0 if sessions else 1)
+PYEOF
+}
+
+iter_sessions() {
+  python3 "$SD/_iter_sessions.py" "$1/sessions.json" "$1"
+}
+
+build_session_audio() {
+  local out="$1"; shift
+  local work list man offset base wav dur
+  work=$(mktemp -d /tmp/session_build_XXXXXX)
+  list="$work/list.txt"
+  man="${out}.manifest.tsv"
+  : > "$list"; : > "$man"
+  offset="0"
+  for f in "$@"; do
+    base=$(basename "$f")
+    wav="$work/$(printf '%04d' $RANDOM).wav"
+    ffmpeg -nostdin -v error -i "$f" -vn -ac 1 -ar 16000 -c:a pcm_s16le "$wav" || { rm -rf "$work"; return 1; }
+    dur=$(ffprobe -v quiet -show_entries format=duration -of csv=p=0 "$wav")
+    [[ -n "$dur" ]] || { echo "no duration: $f" >&2; rm -rf "$work"; return 1; }
+    echo "file '$wav'" >> "$list"
+    printf '%s\t%s\t%s\n' "$base" "$offset" "$dur" >> "$man"
+    offset=$(python3 -c "print($offset + $dur)")
+  done
+  ffmpeg -nostdin -v error -f concat -safe 0 -i "$list" \
+         -c:a flac -compression_level 5 -ar 16000 -ac 1 "${out}.flac" || { rm -rf "$work"; return 1; }
+  rm -rf "$work"
+}
+
+pod_diarize() {
+  python3 "$SD/pod_diarize.py" "$1" --out "$2"
+}
+
+make_transcript() {
+  python3 "$SD/session2txt.py" "$1" "$2" > "$3"
+}
+
+llm_call() {
+  python3 "$SD/llm.py" --pattern "$1"
+}
+
+apply_speaker_map() {
+  python3 "$SD/apply_speaker_map.py" "$1" "$2" > "$3"
+}
+
+split_speaker_srts() {
+  python3 "$SD/split_speakers_srt.py" "$1" "$2" "$3"
+}
+
+# ==================================================================
+# GPU model swapping (ensure_model)
+# ------------------------------------------------------------------
+# The 27B Ollama LLM (~26GB) and the subtitler's whisperx large-v3
+# (~10GB) do not both fit in 32GB VRAM, so the pipeline must evict one
+# before running the other. Ollama's control API (:11434) is NOT exposed
+# through the RunPod edge (only /v1/ and /subs/ are proxied), so all
+# control goes over SSH to the pod's loopback.
+# ==================================================================
+
+pod_ssh() {
+  ssh "${POD_SSH_OPTS[@]}" "$POD_HOST" "$@"
+}
+
+# ------------------------------------------------------------------
+# pod_gpu_state
+#   One round-trip snapshot of the pod's GPU residency.
+#   prints: LLM=<resident-ollama-model|->;WX=<0|1|?>;FW=<0|1|?>
+#     LLM = ollama model currently loaded ("-" none, "?" unknown)
+#     WX  = subtitler whisperx_loaded      ("?" health unreadable)
+#     FW  = subtitler faster-whisper loaded("?" health unreadable)
+#   returns 1 (loudly) if the pod/SSH is unreachable.
+# ------------------------------------------------------------------
+pod_gpu_state() {
+  local raw rc
+  raw=$(pod_ssh "curl -s --max-time 15 '$POD_OLLAMA/api/ps'; printf '\n@@@\n'; curl -s --max-time 15 '$POD_SUBS/health'; exit 0")
+  rc=$?
+  if [[ $rc -ne 0 || "$raw" != *"@@@"* ]]; then
+    echo "ensure_model: POD UNREACHABLE — 'ssh ${POD_SSH_OPTS[*]} $POD_HOST' failed (rc=$rc)" >&2
+    return 1
+  fi
+  printf '%s' "$raw" | python3 -c '
+import sys, json
+raw = sys.stdin.read()
+ps_raw, _, health_raw = raw.partition("@@@")
+llm = "-"
+try:
+    d = json.loads(ps_raw)
+    ms = d.get("models") or []
+    if ms:
+        llm = ms[0].get("name") or "-"
+except Exception:
+    llm = "?"
+wx = fw = "?"
+try:
+    h = json.loads(health_raw)
+    wx = "1" if h.get("whisperx_loaded") else "0"
+    fw = "1" if h.get("model_loaded") else "0"
+except Exception:
+    pass
+print("LLM=%s;WX=%s;FW=%s" % (llm, wx, fw))
+'
+}
+
+# ------------------------------------------------------------------
+# pod_unload_llm <model-id>  — drop an Ollama model from VRAM.
+#   `ollama stop` first, falling back to /api/generate keep_alive:0.
+# ------------------------------------------------------------------
+pod_unload_llm() {
+  local m="$1"
+  [[ -n "$m" && "$m" != "-" && "$m" != "?" ]] || return 0
+  pod_ssh "ollama stop '$m' >/dev/null 2>&1 || curl -s --max-time 60 '$POD_OLLAMA/api/generate' -d '{\"model\":\"$m\",\"prompt\":\"\",\"keep_alive\":0}' >/dev/null" || true
+}
+
+# ------------------------------------------------------------------
+# pod_free_subtitler_gpu — free whisperx (+ faster-whisper) VRAM.
+#   Preferred path: POST $POD_SUBS/unload (the subtitler as deployed has
+#   NO such endpoint — that is the REQUIRED POD-SIDE CHANGE reported).
+#   A plain subtitler restart does NOT help: its startup eagerly re-warms
+#   whisperx, so it would just re-occupy the VRAM we are freeing.
+# ------------------------------------------------------------------
+pod_free_subtitler_gpu() {
+  local code
+  code=$(pod_ssh "curl -s -o /dev/null -w '%{http_code}' --max-time 60 -X POST -H 'Authorization: Bearer $POD_TOKEN' '$POD_SUBS/unload'") || true
+  if [[ "$code" == "200" ]]; then
+    echo "[$(ts)] ensure_model: subtitler /unload OK (whisperx freed)" >&2
+    return 0
+  fi
+  echo "ensure_model: cannot free the subtitler's whisperx from VRAM (POST $POD_SUBS/unload -> HTTP ${code:-<none>})." >&2
+  echo "ensure_model: POD-SIDE CHANGE REQUIRED — add an unload endpoint to /opt/subtitler/server.py, e.g.:" >&2
+  echo "               @app.post('/unload')  ->  set _wx_model=_wx_diarize=None (and _model=None if desired);" >&2
+  echo "               gc.collect(); torch.cuda.empty_cache(); return {'ok': True}" >&2
+  echo "               then restart the subtitler once. A bare restart is NOT a fix (startup re-warms whisperx)." >&2
+  return 1
+}
+
+# ------------------------------------------------------------------
+# ensure_model "<model-name>"   — idempotent, safe to call repeatedly.
+#   "large-v3" (DIAR_MODEL)   -> diarization/whisperx must be usable
+#   "<LLM id>" (LLM_MODEL)    -> the Ollama LLM must be resident
+#   If the requested model is already resident, returns 0 with no swap.
+# ------------------------------------------------------------------
+ensure_model() {
+  local want="${1:-}"
+  [[ -n "$want" ]] || { echo "ensure_model: missing model name" >&2; return 2; }
+
+  local state llm wx
+  state=$(pod_gpu_state) || return 1
+  llm="${state#LLM=}"; llm="${llm%%;*}"
+  wx="${state#*WX=}";  wx="${wx%%;*}"
+
+  if [[ "$want" == "$LLM_MODEL" ]]; then
+    # ---------- the Ollama LLM must be resident ----------
+    if [[ "$llm" == "$want" ]]; then
+      echo "[$(ts)] ensure_model: LLM already resident — no swap" >&2
+      return 0
+    fi
+    echo "[$(ts)] ensure_model: loading LLM '$want' (was '${llm:-none}')" >&2
+    if [[ "$wx" == "1" ]]; then
+      pod_free_subtitler_gpu || return 1
+    fi
+    pod_unload_llm "$llm"
+    pod_ssh "curl -s --max-time 900 '$POD_OLLAMA/api/generate' -d '{\"model\":\"$want\",\"prompt\":\"hi\",\"keep_alive\":-1,\"options\":{\"num_predict\":1}}' >/dev/null" \
+      || { echo "ensure_model: failed to load LLM '$want' on pod" >&2; return 1; }
+    state=$(pod_gpu_state) || return 1
+    llm="${state#LLM=}"; llm="${llm%%;*}"
+    [[ "$llm" == "$want" ]] || { echo "ensure_model: LLM load did not stick (resident='$llm')" >&2; return 1; }
+    echo "[$(ts)] ensure_model: LLM '$want' resident" >&2
+    return 0
+  fi
+
+  if [[ "$want" == "$DIAR_MODEL" ]]; then
+    # ---------- the diarization (whisperx) model must be loadable ----------
+    if [[ "$wx" == "1" ]]; then
+      echo "[$(ts)] ensure_model: diarization model already resident — no swap" >&2
+      return 0
+    fi
+    if [[ "$wx" == "?" ]]; then
+      echo "ensure_model: subtitler /health unreadable — is uvicorn :8001 running on the pod?" >&2
+      return 1
+    fi
+    echo "[$(ts)] ensure_model: freeing LLM so diarization model '$want' can load" >&2
+    pod_unload_llm "$llm"
+    # whisperx lazy-loads on the next /diarize now that VRAM is free; the
+    # server retries the load on every request while _wx_model is None.
+    return 0
+  fi
+
+  echo "ensure_model: unknown model '$want' (known: DIAR_MODEL='$DIAR_MODEL', LLM_MODEL='$LLM_MODEL')" >&2
+  return 2
+}
+
+# ------------------------------------------------------------------
+# phase1_diarize <dir>
+# ------------------------------------------------------------------
+phase1_diarize() {
+  local dir="$1"
+  local workdir="$dir/_dossier"
+  mkdir -p "$workdir"
+
+  if ! group_sessions "$dir"; then
+    echo "  no sessions matched in $dir" >> "$LOG"
+    return 1
+  fi
+
+  local line id cliplist out njson
+  local -a clips
+
+  # Process substitution: do not lose state in a pipe subshell.
+  while IFS='|' read -r id cliplist; do
+    [[ -n "$id" ]] || continue
+    out="$workdir/$id"
+    if [[ -s "$out.json" ]]; then
+      echo "  skip $id (diarized)" >> "$LOG"
+      continue
+    fi
+    echo "  >>> $id" >> "$LOG"
+    clips=()
+    mapfile -t clips < "$cliplist"
+    if [[ ! -s "$out.flac" ]]; then
+      build_session_audio "$out" "${clips[@]}" || { echo "  audio build failed $id" >> "$LOG"; continue; }
+    fi
+    pod_diarize "$out.flac" "$out.json" || { echo "  diarize failed $id" >> "$LOG"; continue; }
+    rm -f "$out.flac"
+  done < <(iter_sessions "$workdir")
+
+  shopt -s nullglob
+  local -a produced=( "$workdir"/*.json )
+  shopt -u nullglob
+  njson=0
+  local f
+  for f in "${produced[@]}"; do
+    [[ "$f" == */sessions.json ]] && continue
+    njson=$((njson + 1))
+  done
+  [[ $njson -gt 0 ]] || { echo "  phase1 wrote no session json in $workdir" >> "$LOG"; return 1; }
+}
+
+# ------------------------------------------------------------------
+# phase2_analyze <dir>
+# ------------------------------------------------------------------
+phase2_analyze() {
+  local dir="$1"
+  local workdir="$dir/_dossier"
+  [[ -d "$workdir" ]] || { echo "  no _dossier in $dir" >> "$LOG"; return 1; }
+
+  local json out id size c
+  local -a jsons reports
+  shopt -s nullglob
+  jsons=( "$workdir"/*.json )
+  shopt -u nullglob
+  if [[ ${#jsons[@]} -eq 0 ]]; then
+    echo "  no session json in $workdir" >> "$LOG"
+    return 1
+  fi
+
+  for json in "${jsons[@]}"; do
+    [[ "$json" == */sessions.json ]] && continue
+    out="${json%.json}"
+    id="$(basename "$out")"
+    if [[ -s "$out.report.md" ]]; then
+      echo "  skip $id (report exists)" >> "$LOG"
+      continue
+    fi
+    echo "  >>> $id" >> "$LOG"
+
+    make_transcript "$out.json" "$out.manifest.tsv" "$out.raw.txt" \
+      || { echo "  transcript failed $id" >> "$LOG"; continue; }
+
+    head -c 20000 "$out.raw.txt" \
+      | llm_call identify_speakers > "$out.speakermap.txt" \
+      || { echo "  speakermap failed $id" >> "$LOG"; continue; }
+    apply_speaker_map "$out.raw.txt" "$out.speakermap.txt" "$out.txt" \
+      || { echo "  speaker map apply failed $id" >> "$LOG"; continue; }
+
+    split_speaker_srts "$out.json" "$out.manifest.tsv" "$dir" \
+      || echo "  warn: srt split failed $id" >> "$LOG"
+
+    size=$(stat -c%s "$out.txt")
+    if (( size > CHUNK_CHARS )); then
+      split -C "$CHUNK_CHARS" -d --additional-suffix=.txt "$out.txt" "$out.chunk"
+      : > "$out.parts.md"
+      for c in "$out".chunk*.txt; do
+        llm_call interview_dossier < "$c" > "${c%.txt}.md" \
+          || { echo "  dossier chunk failed $c" >> "$LOG"; continue; }
+        cat "${c%.txt}.md" >> "$out.parts.md"
+      done
+      llm_call merge_dossiers < "$out.parts.md" > "$out.report.md" \
+        || { echo "  merge failed $id" >> "$LOG"; continue; }
+      rm -f "$out".chunk*
+    else
+      llm_call interview_dossier < "$out.txt" > "$out.report.md" \
+        || { echo "  dossier failed $id" >> "$LOG"; continue; }
+    fi
+  done
+
+  shopt -s nullglob
+  reports=( "$workdir"/*.report.md )
+  shopt -u nullglob
+  if [[ ${#reports[@]} -eq 0 ]]; then
+    echo "  no reports in $workdir" >> "$LOG"
+    return 1
+  fi
+
+  local subj all
+  subj=$(basename "$dir")
+  all="$workdir/.all.md"
+  cat "${reports[@]}" > "$all"
+  llm_call subject_dossier < "$all" > "$dir/DOSSIER-${subj}.md" \
+    || { echo "  subject dossier failed $dir" >> "$LOG"; rm -f "$all"; return 1; }
+  rm -f "$all"
+}
+
+# ==================================================================
+# main
+# ==================================================================
+[[ $# -ge 1 ]] || { echo "usage: dossier <dir-or-glob> [more]" >&2; exit 1; }
+
+mapfile -t TARGETS < <(build_target_list "$@") || exit 1
+[[ ${#TARGETS[@]} -gt 0 ]] || { echo "no dir matched: $*" >&2; exit 1; }
+
+echo "[$(ts)] PHASE 1: diarization (${#TARGETS[@]} dirs)" | tee -a "$LOG"
+ensure_model "$DIAR_MODEL" \
+  || { echo "[$(ts)] FATAL: could not make diarization model ('$DIAR_MODEL') resident" | tee -a "$LOG" >&2; exit 1; }
+for d in "${TARGETS[@]}"; do
+  echo "[$(ts)]   $d" | tee -a "$LOG"
+  if phase1_diarize "$d"; then
+    echo "[$(ts)]     done" | tee -a "$LOG"
+  else
+    echo "[$(ts)]     FAILED (see $LOG)" | tee -a "$LOG"
+  fi
+done
+
+echo "[$(ts)] PHASE 2: analysis" | tee -a "$LOG"
+ensure_model "$LLM_MODEL" \
+  || { echo "[$(ts)] FATAL: could not make LLM model resident" | tee -a "$LOG" >&2; exit 1; }
+for d in "${TARGETS[@]}"; do
+  echo "[$(ts)]   $d" | tee -a "$LOG"
+  if phase2_analyze "$d"; then
+    echo "[$(ts)]     done -> $d/DOSSIER-$(basename "$d").md" | tee -a "$LOG"
+  else
+    echo "[$(ts)]     FAILED (see $LOG)" | tee -a "$LOG"
+  fi
+done
+
+echo "[$(ts)] ALL DONE" | tee -a "$LOG"

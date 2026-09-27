@@ -23,5 +23,6 @@ otherwise.
 | `ghostesp-virtual-sd/` | Patch series adding a user-sizeable internal-flash "virtual SD" to GhostESP for boards with no SD slot — compiled, flashed, and hardware-verified: partition create/resize and WiFi/BLE capture (probe, BLE, raw) all confirmed working on real ESP32-S3 hardware, including a byte-level pcap validity check |
 | `ghostesp-uart-capture-fix/` | Merged GhostESP command-sender + raw UART listener into one script — the ESP32 exclusively locks its serial port, so two processes fighting over it always lost data. Verified working. |
 | `runpod-context-window-fix/` | Diagnosed why a RunPod-hosted Ollama model's practical context ceiling (~100k) is far below its advertised max (262k) — real VRAM/config numbers, fix identified, not yet applied/verified |
+| `session-dossier/` | Interview diarization → conversation-dossier pipeline: the `dossier` bash wrapper groups clips into sessions, concats audio, calls the pod's whisperx+pyannote `/diarize`, then builds speaker-labelled transcripts and per-session + subject dossiers via the pod's 27B LLM. Models are unpinned on the pod so whisperx and the 27B share one 32GB GPU. |
 
 More added case-by-case as work is captured.
