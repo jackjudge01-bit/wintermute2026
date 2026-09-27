@@ -422,7 +422,7 @@ phase2_analyze() {
   fi
 
   local subj all
-  subj=$(basename "$dir")
+  subj=$(basename "$(readlink -f "$dir")")
   all="$workdir/.all.md"
   cat "${reports[@]}" > "$all"
   llm_call subject_dossier < "$all" > "$dir/DOSSIER-${subj}.md" \
@@ -456,7 +456,7 @@ ensure_model "$LLM_MODEL" \
 for d in "${TARGETS[@]}"; do
   echo "[$(ts)]   $d" | tee -a "$LOG"
   if phase2_analyze "$d"; then
-    echo "[$(ts)]     done -> $d/DOSSIER-$(basename "$d").md" | tee -a "$LOG"
+    echo "[$(ts)]     done -> $d/DOSSIER-$(basename "$(readlink -f "$d")").md" | tee -a "$LOG"
   else
     echo "[$(ts)]     FAILED (see $LOG)" | tee -a "$LOG"
   fi

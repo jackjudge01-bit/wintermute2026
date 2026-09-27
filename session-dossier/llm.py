@@ -113,6 +113,15 @@ def discover_model() -> str:
 
 def chat(system_prompt: str, user_text: str, model: str,
          max_tokens: int, temperature: float) -> str:
+    """Streamed chat completion.
+
+    The pod is fronted by Cloudflare, whose origin timeout is ~100s: a
+    non-streaming request that generates for longer than that gets a hard
+    HTTP 524 (this is what killed the dossier calls). Streaming keeps the
+    connection producing bytes from the first token, so the edge never times
+    out. Deltas are accumulated; `reasoning` is used as a fallback for
+    Qwen3-style models that emit thinking separately from content.
+    """
     payload = {
         "model": model,
         "messages": [
@@ -121,20 +130,50 @@ def chat(system_prompt: str, user_text: str, model: str,
         ],
         "max_tokens": max_tokens,
         "temperature": temperature,
-        "stream": False,
+        "stream": True,
     }
-    status, body = _request_retry("POST", f"{API_BASE}/v1/chat/completions", payload)
-    if status != 200:
-        raise RuntimeError(f"POST /v1/chat/completions HTTP {status}: {body[:500]!r}")
-    data = json.loads(body.decode("utf-8"))
-    choices = data.get("choices") or []
-    if not choices:
-        raise RuntimeError("completion returned no choices")
-    msg = choices[0].get("message") or {}
-    content = (msg.get("content") or "").strip()
-    if not content and msg.get("reasoning"):
-        # Qwen3-style reasoning models may put everything in `reasoning`.
-        content = str(msg["reasoning"]).strip()
+    req = urllib.request.Request(
+        f"{API_BASE}/v1/chat/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {BEARER}",
+            "User-Agent": USER_AGENT,
+            "Accept": "text/event-stream",
+        },
+        method="POST",
+    )
+
+    content_parts: list[str] = []
+    reasoning_parts: list[str] = []
+    try:
+        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as resp:
+            for raw in resp:
+                line = raw.decode("utf-8", "replace").strip()
+                if not line or not line.startswith("data:"):
+                    continue
+                chunk = line[len("data:"):].strip()
+                if chunk == "[DONE]":
+                    break
+                try:
+                    obj = json.loads(chunk)
+                except json.JSONDecodeError:
+                    continue
+                choices = obj.get("choices") or []
+                if not choices:
+                    continue
+                delta = choices[0].get("delta") or {}
+                if delta.get("content"):
+                    content_parts.append(delta["content"])
+                if delta.get("reasoning"):
+                    reasoning_parts.append(delta["reasoning"])
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", "replace")[:300]
+        raise RuntimeError(f"POST /v1/chat/completions HTTP {e.code}: {detail}") from e
+
+    content = "".join(content_parts).strip()
+    if not content and reasoning_parts:
+        content = "".join(reasoning_parts).strip()
     if not content:
         raise RuntimeError("completion returned empty content")
     return content
