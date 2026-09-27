@@ -4,6 +4,8 @@ YOUR JOB: output ONE merged session dossier.
 
 RULES:
 
+0. Be EXHAUSTIVE: merge everything; never drop a data point from any partial. If a partial recorded it, the merged dossier keeps it.
+
 1. DEDUP: merge bullets stating the same fact (same category, same or near-identical value — e.g. "24" and "I'm 24"). Keep the most informative phrasing of the value, and keep ALL evidence quotes with their [session-time | clip @local] tags from every partial. Never drop an evidence tag.
 2. Do not merge facts that merely share a category but state different values — "from Leeds" and "lives in Manchester" are TWO location facts, both kept.
 3. ATTRIBUTION INTEGRITY: never move a Secondhand claim into the first-person sections, and never promote photographer speech into a subject fact. Secondhand stays Secondhand.

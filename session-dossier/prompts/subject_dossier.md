@@ -28,6 +28,7 @@ Chronological list (by session order): for each session, the facts FIRST disclos
 
 RULES:
 1. Never invent facts or sessions. Everything traces to the input dossiers.
+1b. Be EXHAUSTIVE: carry over EVERY data point from the session dossiers, including minor, casual, or seemingly trivial details. Do not drop, summarise away, or curate facts. If a session dossier recorded it, the master dossier keeps it.
 2. Evidence quotes stay verbatim and keep their tags. Keep quotes under 200 chars; trim with … if needed.
 3. Where sessions disagree, report all sides — never silently pick one.
 4. Output ONLY the markdown dossier. No preamble, no commentary, no code fences.
