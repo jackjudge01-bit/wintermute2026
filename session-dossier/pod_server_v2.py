@@ -22,6 +22,11 @@ from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 
 os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
+# PyTorch >=2.6 defaults torch.load to weights_only=True, which rejects the
+# pyannote/whisperx checkpoints (they require weights_only=False). Force it so
+# a bare restart can never lose the setting again (it was previously supplied
+# only as a launch-time env var, and losing it broke /diarize).
+os.environ.setdefault("TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD", "1")
 
 TOKEN = "c3b059432cefd530e0531d1cdf14e13ef506440cda268e55b377e1817f5b2e58"
 MODEL_NAME = os.environ.get("SUBS_MODEL", "large-v3")
@@ -121,19 +126,16 @@ def _load_whisperx():
             _wx_load_err = "HF_TOKEN env var not set; pyannote gated model"
             raise RuntimeError(_wx_load_err)
         try:
-            # whisperx.DiarizationPipeline wraps pyannote.audio.Pipeline.
-            # Older whisperx versions accept use_auth_token=..., newer accept
-            # token=... ; we try token first, fall back to use_auth_token.
-            try:
-                _wx_diarize = whisperx.DiarizationPipeline(
-                    model_name=PYANNOTE_PIPELINE,
-                    token=HF_TOKEN,
-                    device=WHISPERX_DEVICE)
-            except TypeError:
-                _wx_diarize = whisperx.DiarizationPipeline(
-                    model_name=PYANNOTE_PIPELINE,
-                    use_auth_token=HF_TOKEN,
-                    device=WHISPERX_DEVICE)
+            # whisperx >=3.7 keeps DiarizationPipeline in whisperx.diarize —
+            # the package root only re-exports load_model/align/diarize
+            # helpers, NOT the class — and its ctor takes use_auth_token=
+            # (not token=). Constructing via whisperx.DiarizationPipeline
+            # raises AttributeError on this version.
+            from whisperx.diarize import DiarizationPipeline
+            _wx_diarize = DiarizationPipeline(
+                model_name=PYANNOTE_PIPELINE,
+                use_auth_token=HF_TOKEN,
+                device=WHISPERX_DEVICE)
         except Exception as e:  # noqa: BLE001
             _wx_load_err = f"diarization pipeline load failed: {e}"
             raise RuntimeError(_wx_load_err)
