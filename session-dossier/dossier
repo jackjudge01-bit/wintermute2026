@@ -191,7 +191,7 @@ group_sessions() {
   local dir="$1"
   local outjson="${2:-$dir/_dossier/sessions.json}"
   mkdir -p "$(dirname "$outjson")"
-  python3 "$SD/group_sessions.py" "$dir" --json > "$outjson" || return 1
+  python3 "$SD/group_sessions.py" "$dir" --json --recursive > "$outjson" || return 1
   python3 - "$outjson" <<'PYEOF'
 import json, sys
 d = json.load(open(sys.argv[1]))

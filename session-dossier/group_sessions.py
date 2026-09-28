@@ -281,8 +281,14 @@ def main(argv: list[str] | None = None) -> int:
         for d in dirs:
             expanded.append(d)
             for sub in sorted(d.rglob("*")):
-                if sub.is_dir() and not sub.name.startswith("."):
-                    expanded.append(sub)
+                if not sub.is_dir():
+                    continue
+                if sub.name.startswith("."):
+                    continue
+                # never descend into the pipeline's own work dirs
+                if "_dossier" in sub.relative_to(d).parts:
+                    continue
+                expanded.append(sub)
         seen: set[str] = set()
         uniq: list[Path] = []
         for d in expanded:
