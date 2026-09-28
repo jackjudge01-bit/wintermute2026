@@ -58,17 +58,48 @@ sel_hash() {
 }
 
 # ------------------------------------------------------------------
-# make_dir_target <dir>  — record for a DIRECTORY target.
-#   anchor  = the dir as typed   (SRTs + output live here)
-#   label   = canonical dir basename
-#   workdir = <dir>/_dossier     (unchanged)
-#   scandir = <dir>
+# make_dir_target <dir>  — expand a DIRECTORY target into ONE isolated
+# unit of work per MEDIA-BEARING directory in its tree.
+#   Walks <dir> (skipping hidden dirs and the pipeline's own _dossier
+#   dirs) and, for EVERY directory that DIRECTLY contains at least one
+#   media file — the root itself included — prints one record:
+#     anchor  = that dir            (SRTs + output live here)
+#     label   = canonical basename
+#     workdir = <thatdir>/_dossier
+#     outpath = <thatdir>/DOSSIER-<label>.md
+#     scandir = <thatdir>
+#   A parent holding only subdirs yields NO record of its own.  When no
+#   directory in the tree directly contains media, a single record for
+#   the root is still emitted so the pipeline reports "no sessions".
 # ------------------------------------------------------------------
 make_dir_target() {
-  local dir="$1" label
-  label="$(basename "$(readlink -f "$dir")")"
-  printf 'dir|%s|%s|%s|%s|%s\n' \
-    "$dir" "$label" "$dir/_dossier" "$dir/DOSSIER-$label.md" "$dir"
+  local root d label has n=0 f
+  local -a dirs=() entries=()
+  # Resolve to an absolute path first: `find .` would test the start point
+  # "." against the `-name '.*'` prune and drop the whole tree.
+  root="$(readlink -f "$1")"
+  while IFS= read -r d; do dirs+=( "$d" ); done < <(
+    find "$root" \( -name '.*' -o -name '_dossier' \) -prune -o -type d -print
+  )
+  for d in "${dirs[@]}"; do
+    has=0
+    shopt -s nullglob
+    entries=( "$d"/* )
+    shopt -u nullglob
+    for f in "${entries[@]}"; do
+      if [[ -f "$f" ]] && is_media "$f"; then has=1; break; fi
+    done
+    [[ $has -eq 1 ]] || continue
+    label="$(basename "$(readlink -f "$d")")"
+    printf 'dir|%s|%s|%s|%s|%s\n' \
+      "$d" "$label" "$d/_dossier" "$d/DOSSIER-$label.md" "$d"
+    n=$((n + 1))
+  done
+  if [[ $n -eq 0 ]]; then
+    label="$(basename "$(readlink -f "$root")")"
+    printf 'dir|%s|%s|%s|%s|%s\n' \
+      "$root" "$label" "$root/_dossier" "$root/DOSSIER-$label.md" "$root"
+  fi
 }
 
 # ------------------------------------------------------------------
@@ -114,71 +145,80 @@ make_file_target() {
 }
 
 # ------------------------------------------------------------------
-# build_target_list: greedy join of args into real DIRECTORIES or
-# existing MEDIA FILES, plus expansion of quoted/unquoted globs.
-# Prints one record per target: kind|anchor|label|workdir|outpath|scandir
-# (see make_*_target).  Consecutive matched FILES collapse into ONE
-# file-collection target; a DIRECTORY always closes the current group.
+# build_target_list: resolve $@ into targets using LONGEST-MATCH.
+#   Scanning the args left to right, for the remaining a1..an find the
+#   LARGEST k such that the space-joined a1..ak resolves to
+#     - an existing DIRECTORY, or
+#     - an existing MEDIA FILE, or
+#     - a glob that matches dirs / media files.
+#   Consume those k args as ONE target and repeat on the rest.  This
+#   keeps unquoted paths whose parent dir contains spaces whole (a bare
+#   file is reached instead of the first matching parent dir).
+#   Prints one record per target: kind|anchor|label|workdir|outpath|scandir
+#   (see make_*_target).  A DIRECTORY expands via make_dir_target into
+#   one isolated unit per media-bearing subdir; a glob's matched files
+#   collapse into ONE file-collection target.
 # ------------------------------------------------------------------
 build_target_list() {
-  local -a out=() pending=()
-  local cur="" a m
-  local -a mdirs mfiles
-  local _old_ifs
-
-  for a in "$@"; do
-    if [[ -z "$cur" ]]; then
-      cur="$a"
-    else
-      cur="$cur $a"
-    fi
-
-    # --- existing directory -------------------------------------
-    if [[ -d "$cur" ]]; then
-      if [[ ${#pending[@]} -gt 0 ]]; then out+=( "$(make_file_target "${pending[@]}")" ); pending=(); fi
-      out+=( "$(make_dir_target "$cur")" )
-      cur=""
-      continue
-    fi
-
-    # --- existing media file ------------------------------------
-    if [[ -f "$cur" ]] && is_media "$cur"; then
-      pending+=( "$cur" )
-      cur=""
-      continue
-    fi
-
-    # --- glob chars anywhere in the accumulator (* ? [) ----------
-    if [[ "$cur" == *[\*\?\[]* ]]; then
-      mdirs=(); mfiles=()
-      shopt -s nullglob
-      _old_ifs=$IFS
-      IFS=
-      for m in $cur; do
-        if [[ -d "$m" ]]; then
-          mdirs+=( "$m" )
-        elif [[ -f "$m" ]] && is_media "$m"; then
-          mfiles+=( "$m" )
-        fi
+  local -a out=() args=( "$@" )
+  local n=${#args[@]} i=0 k j g matched rem
+  local _oldifs m
+  while [[ $i -lt $n ]]; do
+    matched=0
+    k=$(( n - i ))
+    while [[ $k -ge 1 ]]; do
+      g="${args[$i]}"
+      j=1
+      while [[ $j -lt $k ]]; do
+        g="$g ${args[$(( i + j ))]}"
+        j=$(( j + 1 ))
       done
-      IFS=$_old_ifs
-      shopt -u nullglob
-      if [[ ${#mdirs[@]} -gt 0 || ${#mfiles[@]} -gt 0 ]]; then
-        for m in "${mdirs[@]}"; do
-          if [[ ${#pending[@]} -gt 0 ]]; then out+=( "$(make_file_target "${pending[@]}")" ); pending=(); fi
-          out+=( "$(make_dir_target "$m")" )
+
+      # --- existing directory -------------------------------------
+      if [[ -d "$g" ]]; then
+        out+=( "$(make_dir_target "$g")" )
+        matched=1
+      # --- existing media file ------------------------------------
+      elif [[ -f "$g" ]] && is_media "$g"; then
+        out+=( "$(make_file_target "$g")" )
+        matched=1
+      # --- glob chars anywhere (* ? [) ----------------------------
+      elif [[ "$g" == *[\*\?\[]* ]]; then
+        local -a gdirs=() gfiles=()
+        shopt -s nullglob
+        _oldifs=$IFS
+        IFS=
+        for m in $g; do
+          if [[ -d "$m" ]]; then
+            gdirs+=( "$m" )
+          elif [[ -f "$m" ]] && is_media "$m"; then
+            gfiles+=( "$m" )
+          fi
         done
-        for m in "${mfiles[@]}"; do pending+=( "$m" ); done
-        cur=""
-        continue
+        IFS=$_oldifs
+        shopt -u nullglob
+        if [[ ${#gdirs[@]} -gt 0 || ${#gfiles[@]} -gt 0 ]]; then
+          for m in "${gdirs[@]}"; do out+=( "$(make_dir_target "$m")" ); done
+          [[ ${#gfiles[@]} -eq 0 ]] || out+=( "$(make_file_target "${gfiles[@]}")" )
+          matched=1
+        fi
       fi
+
+      [[ $matched -eq 1 ]] && break
+      k=$(( k - 1 ))
+    done
+
+    if [[ $matched -eq 0 ]]; then
+      rem="${args[$i]}"
+      j=$(( i + 1 ))
+      while [[ $j -lt $n ]]; do rem="$rem ${args[$j]}"; j=$(( j + 1 )); done
+      echo "no target matched: $rem" >&2
+      return 1
     fi
+    i=$(( i + k ))
   done
 
-  [[ -z "$cur" ]] || { echo "no target matched: $cur" >&2; return 1; }
-  if [[ ${#pending[@]} -gt 0 ]]; then out+=( "$(make_file_target "${pending[@]}")" ); pending=(); fi
   [[ ${#out[@]} -gt 0 ]] || { echo "no target matched: $*" >&2; return 1; }
-
   printf '%s\n' "${out[@]}"
 }
 
@@ -191,7 +231,9 @@ group_sessions() {
   local dir="$1"
   local outjson="${2:-$dir/_dossier/sessions.json}"
   mkdir -p "$(dirname "$outjson")"
-  python3 "$SD/group_sessions.py" "$dir" --json --recursive > "$outjson" || return 1
+  # NOTE: no --recursive — build_target_list already emits one scandir
+  # per media-bearing directory, so a recursive scan here would double-count.
+  python3 "$SD/group_sessions.py" "$dir" --json > "$outjson" || return 1
   python3 - "$outjson" <<'PYEOF'
 import json, sys
 d = json.load(open(sys.argv[1]))
