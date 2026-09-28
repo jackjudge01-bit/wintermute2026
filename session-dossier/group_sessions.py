@@ -137,6 +137,10 @@ def scan_directory(directory: Path, result: AuditResult) -> None:
     for entry in sorted(directory.iterdir()):
         if not entry.is_file():
             continue
+        if entry.name.startswith("."):
+            # hidden files and macOS AppleDouble sidecars ("._foo.mp4") are
+            # not media — ffmpeg chokes on them ("moov atom not found")
+            continue
         if entry.suffix.lower() not in MEDIA_EXTS:
             continue
         found_media = True

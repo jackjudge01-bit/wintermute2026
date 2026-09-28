@@ -1,12 +1,24 @@
 #!/usr/bin/env python3
 """pod_diarize.py <session.flac> [--server URL] [--min 2] [--max 4]
                  [--language en] [--out session.json]
-Uploads one session audio file to the pod /diarize endpoint and saves
-the JSON response. Stdlib-only (urllib).
+
+Uploads one session audio file to the pod's /diarize endpoint and saves
+the JSON response.
+
+Transport: by default the upload+request runs ON the pod over SSH against
+the subtitler's loopback (http://127.0.0.1:8001), because the public RunPod
+edge sits behind Cloudflare, whose ~100s origin timeout returns HTTP 524 for
+any diarization that takes longer than that. SSH has no such limit. The
+public edge is kept as a fallback (--transport edge) for when SSH is not
+available.
+
+Stdlib only (urllib + subprocess/ssh).
 """
 import argparse
 import json
 import mimetypes
+import os
+import subprocess
 import sys
 import urllib.error
 import urllib.request
@@ -14,7 +26,43 @@ import uuid
 
 TOKEN = "c3b059432cefd530e0531d1cdf14e13ef506440cda268e55b377e1817f5b2e58"
 DEFAULT_SERVER = "https://1zf8hs8aewguml-8080.proxy.runpod.net/subs"
+POD_SSH = ["ssh", "-o", "StrictHostKeyChecking=no", "-o", "ConnectTimeout=15",
+           "-o", "BatchMode=yes", "-p", "21090", "root@216.249.100.66"]
 
+
+# --------------------------------------------------------------------------
+# Transport 1 (default): run the request on the pod, over SSH, against the
+# subtitler's loopback. Immune to the Cloudflare edge timeout.
+# --------------------------------------------------------------------------
+
+def ssh_diarize(fields: dict, file_path: str, timeout: int = 7200) -> dict:
+    remote = "/tmp/diar_%s%s" % (uuid.uuid4().hex[:10],
+                                 os.path.splitext(file_path)[1] or ".flac")
+    # 1) push the audio to the pod (ssh stdin -> remote `cat`)
+    with open(file_path, "rb") as fh:
+        p = subprocess.run(POD_SSH + ["cat > %s" % remote], stdin=fh)
+    if p.returncode != 0:
+        raise RuntimeError("ssh upload failed (rc=%d)" % p.returncode)
+    # 2) POST it to the subtitler's loopback and print the JSON
+    form = " ".join("-F '%s=%s'" % (k, v) for k, v in fields.items())
+    cmd = ("curl -s --max-time %d -X POST "
+           "-H 'Authorization: Bearer %s' "
+           "-F 'file=@%s' %s "
+           "http://127.0.0.1:8001/diarize; rc=$?; rm -f %s; exit $rc"
+           % (timeout, TOKEN, remote, form, remote))
+    r = subprocess.run(POD_SSH + [cmd], capture_output=True, text=True)
+    if r.returncode != 0:
+        raise RuntimeError("ssh diarize failed (rc=%d): %s"
+                           % (r.returncode, (r.stderr or "")[:300]))
+    out = (r.stdout or "").strip()
+    if not out:
+        raise RuntimeError("ssh diarize returned empty output")
+    return json.loads(out)
+
+
+# --------------------------------------------------------------------------
+# Transport 2 (fallback): direct multipart POST to the public edge.
+# --------------------------------------------------------------------------
 
 def multipart_post(url: str, fields: dict, file_path: str,
                    timeout: int = 7200) -> dict:
@@ -63,15 +111,33 @@ def main() -> None:
     ap.add_argument("--min", dest="min_speakers", type=int, default=2)
     ap.add_argument("--max", dest="max_speakers", type=int, default=4)
     ap.add_argument("--language", default="en")
+    ap.add_argument("--transport", choices=["ssh", "edge"], default="ssh",
+                    help="ssh = pod loopback over SSH (default, no edge "
+                         "timeout); edge = public RunPod URL")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
-    url = args.server.rstrip("/") + "/diarize"
-    print(f"[diarize] uploading {args.audio} -> {url}", file=sys.stderr)
-    resp = multipart_post(url, {
+
+    fields = {
         "language": args.language,
         "min_speakers": str(args.min_speakers),
         "max_speakers": str(args.max_speakers),
-    }, args.audio)
+    }
+
+    resp = None
+    if args.transport == "ssh":
+        print(f"[diarize] uploading {args.audio} -> pod loopback (ssh)",
+              file=sys.stderr)
+        try:
+            resp = ssh_diarize(fields, args.audio)
+        except Exception as e:  # noqa: BLE001
+            print(f"[diarize] ssh transport failed ({e}); falling back to edge",
+                  file=sys.stderr)
+            resp = None
+    if resp is None:
+        url = args.server.rstrip("/") + "/diarize"
+        print(f"[diarize] uploading {args.audio} -> {url}", file=sys.stderr)
+        resp = multipart_post(url, fields, args.audio)
+
     if "error" in resp:
         sys.exit(f"server error: {resp['error']}")
     with open(args.out, "w") as fh:
