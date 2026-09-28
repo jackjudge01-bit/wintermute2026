@@ -30,6 +30,9 @@ os.environ.setdefault("TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD", "1")
 
 TOKEN = "c3b059432cefd530e0531d1cdf14e13ef506440cda268e55b377e1817f5b2e58"
 MODEL_NAME = os.environ.get("SUBS_MODEL", "large-v3")
+# ASR task for the /diarize path. "translate" = any language -> English
+# (the subtitler's original design); "transcribe" = keep the source language.
+DIARIZE_TASK = os.environ.get("DIARIZE_TASK", "translate")
 TMP_WAV_MAX_AGE_S = 600  # janitor: wipe /tmp/*.wav older than this
 
 # WhisperX / diarization tuning (env-overridable like SUBS_MODEL)
@@ -326,7 +329,11 @@ async def diarize(
             audio = whisperx.load_audio(tmp_path)
 
             # 2) ASR. whisperx.transcribe returns {"segments": [...], "language": ...}
-            asr_result = wx_model.transcribe(audio, language=language)
+            #    DIARIZE_TASK defaults to "translate" (any language -> English).
+            #    For translation let Whisper detect the source language — forcing
+            #    language=en would tell it the audio is already English.
+            asr_lang = None if DIARIZE_TASK == "translate" else language
+            asr_result = wx_model.transcribe(audio, language=asr_lang, task=DIARIZE_TASK)
             detected_lang = asr_result.get("language", language)
 
             # 3) Forced alignment (word-level). Loads an alignment model per
