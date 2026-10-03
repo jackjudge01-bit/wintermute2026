@@ -1,0 +1,61 @@
+{
+  "index_patterns": ["devicedb-rf-*"],
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 1
+    },
+    "mappings": {
+      "properties": {
+        "observed_at": {
+          "type": "date",
+          "format": "strict_date_optional_time||epoch_millis"
+        },
+        "received_at": {
+          "type": "date"
+        },
+        "contributor": {
+          "type": "keyword"
+        },
+        "signal": {
+          "type": "keyword"
+        },
+        "frequency_hz": {
+          "type": "long"
+        },
+        "signal_type": {
+          "type": "keyword"
+        },
+        "band": {
+          "type": "keyword"
+        },
+        "modulation": {
+          "type": "keyword"
+        },
+        "modulation_raw": {
+          "type": "keyword"
+        },
+        "rssi": {
+          "type": "float"
+        },
+        "detected": {
+          "type": "boolean"
+        },
+        "baseband_bw": {
+          "type": "keyword"
+        },
+        "sample_rate": {
+          "type": "keyword"
+        },
+        "location": {
+          "type": "geo_point"
+        }
+      }
+    }
+  },
+  "rollover": {
+    "max_age": "60d",
+    "max_docs": 10000
+  },
+  "priority": 100
+}

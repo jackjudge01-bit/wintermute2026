@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+data/input/*
+data/work/*
+data/output/*
+!data/input/.gitkeep
+!data/work/.gitkeep
+!data/output/.gitkeep
+config/local.json

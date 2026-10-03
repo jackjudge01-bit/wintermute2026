@@ -1,0 +1,23 @@
+{
+  "checked_at": "2026-10-02T19:30:25.101841+00:00",
+  "source_and_document_hashes": "25 matched",
+  "binary_checksum_dry_runs": {
+    "elasticsearch": "no differences",
+    "kibana": "no differences",
+    "python-venv": "no differences"
+  },
+  "services_after": {
+    "elasticsearch": {
+      "state": "active/running",
+      "main_pid": 7307
+    },
+    "kibana": {
+      "state": "active/running",
+      "main_pid": 7308
+    }
+  },
+  "main_pids_unchanged": true,
+  "new_document_links": "all resolve",
+  "excluded": "live data, logs, credentials, Git metadata, ES watermark",
+  "service_mutations": "none"
+}

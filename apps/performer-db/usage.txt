@@ -1,0 +1,33 @@
+    sitefinder:
+    
+    python3 /home/jack/sitefinder.py <site>
+    python3 /home/jack/sitefinder.py <site> --html report.html
+    
+    
+    subtitles (local GPU):
+    
+    /home/jack/subtitler/venv/bin/python /home/jack/subtitler/subs.py /home/jack/Videos --recursive
+    
+    
+    subtitles (RunPod engine, faster):
+    
+    python3 /home/jack/subtitler/submit.py /home/jack/Videos --server https://1zf8hs8aewguml-8080.proxy.runpod.net/subs --workers 3
+    
+    
+    dossier (one folder):
+    
+    cd <folder-with-srt> && python3 /home/jack/srt-dossier/dossier.py . --out report.md
+    
+    
+    dossier (batch, wildcards):
+    
+    /home/jack/srt-dossier/run_dossier.sh 'AmateurModels B*'
+    /home/jack/srt-dossier/run_dossier.sh          # everything
+    /home/jack/srt-dossier/run_dossier.sh --dry    # list only
+    
+    
+    performer-db web UI:
+    
+    cd /home/jack/performer-db && venv/bin/python webui/app.py
+    browse http://127.0.0.1:5001
+    

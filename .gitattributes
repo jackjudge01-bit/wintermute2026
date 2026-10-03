@@ -1,0 +1,8 @@
+# Preserve document and image bytes; do not treat them as source text.
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.db binary
+*.npy binary
+*.gguf binary

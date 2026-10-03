@@ -1,0 +1,287 @@
+[
+  {
+    "kind": "history-backup",
+    "source": "/home/jack/mcp-kit/wintermute2026",
+    "bundle": "/home/jack/projects/backups/2026-10-03-consolidation/wintermute.bundle"
+  },
+  {
+    "kind": "history-backup",
+    "source": "/home/jack/central",
+    "bundle": "/home/jack/projects/backups/2026-10-03-consolidation/central.bundle"
+  },
+  {
+    "kind": "history-backup",
+    "source": "/home/jack/devicedb",
+    "bundle": "/home/jack/projects/backups/2026-10-03-consolidation/devicedb.bundle"
+  },
+  {
+    "kind": "history-backup",
+    "source": "/home/jack/projects2/phone-node",
+    "bundle": "/home/jack/projects/backups/2026-10-03-consolidation/phone-node.bundle"
+  },
+  {
+    "kind": "relocate",
+    "source": "/home/jack/mcp-kit/wintermute2026",
+    "destination": "/home/jack/projects/wintermute2026",
+    "compatibility_link": true
+  },
+  {
+    "kind": "preserve-history-branch",
+    "branch": "archive/central",
+    "source": "/home/jack/central"
+  },
+  {
+    "kind": "preserve-history-branch",
+    "branch": "archive/devicedb",
+    "source": "/home/jack/devicedb"
+  },
+  {
+    "kind": "preserve-history-branch",
+    "branch": "archive/phone-node",
+    "source": "/home/jack/projects2/phone-node"
+  },
+  {
+    "kind": "organize-existing-project",
+    "source": "/home/jack/projects/wintermute2026/hermes-skills-pool",
+    "destination": "/home/jack/projects/wintermute2026/shared/hermes-skills-pool",
+    "compatibility_link": true
+  },
+  {
+    "kind": "organize-existing-project",
+    "source": "/home/jack/projects/wintermute2026/gpu-status",
+    "destination": "/home/jack/projects/wintermute2026/apps/gpu-status",
+    "compatibility_link": true
+  },
+  {
+    "kind": "organize-existing-project",
+    "source": "/home/jack/projects/wintermute2026/forum-dl-vbulletin-fix",
+    "destination": "/home/jack/projects/wintermute2026/apps/forum-dl-vbulletin-fix",
+    "compatibility_link": true
+  },
+  {
+    "kind": "organize-existing-project",
+    "source": "/home/jack/projects/wintermute2026/clawhub-taxonomy",
+    "destination": "/home/jack/projects/wintermute2026/apps/clawhub-taxonomy",
+    "compatibility_link": true
+  },
+  {
+    "kind": "organize-existing-project",
+    "source": "/home/jack/projects/wintermute2026/hackrf",
+    "destination": "/home/jack/projects/wintermute2026/apps/hackrf",
+    "compatibility_link": true
+  },
+  {
+    "kind": "organize-existing-project",
+    "source": "/home/jack/projects/wintermute2026/central",
+    "destination": "/home/jack/projects/wintermute2026/archive/reference-snapshots/wintermute-central",
+    "compatibility_link": true
+  },
+  {
+    "kind": "organize-existing-project",
+    "source": "/home/jack/projects/wintermute2026/openclaw-subagents",
+    "destination": "/home/jack/projects/wintermute2026/apps/openclaw-subagents",
+    "compatibility_link": true
+  },
+  {
+    "kind": "organize-existing-project",
+    "source": "/home/jack/projects/wintermute2026/hf-model-vetting",
+    "destination": "/home/jack/projects/wintermute2026/apps/hf-model-vetting",
+    "compatibility_link": true
+  },
+  {
+    "kind": "organize-existing-project",
+    "source": "/home/jack/projects/wintermute2026/session-dossier",
+    "destination": "/home/jack/projects/wintermute2026/apps/session-dossier",
+    "compatibility_link": true
+  },
+  {
+    "kind": "organize-existing-project",
+    "source": "/home/jack/projects/wintermute2026/devicedb",
+    "destination": "/home/jack/projects/wintermute2026/archive/reference-snapshots/wintermute-devicedb",
+    "compatibility_link": true
+  },
+  {
+    "kind": "organize-existing-project",
+    "source": "/home/jack/projects/wintermute2026/ollama-benchmarks",
+    "destination": "/home/jack/projects/wintermute2026/apps/ollama-benchmarks",
+    "compatibility_link": true
+  },
+  {
+    "kind": "organize-existing-project",
+    "source": "/home/jack/projects/wintermute2026/runpod-context-window-fix",
+    "destination": "/home/jack/projects/wintermute2026/apps/runpod-context-window-fix",
+    "compatibility_link": true
+  },
+  {
+    "kind": "organize-existing-project",
+    "source": "/home/jack/projects/wintermute2026/ghostesp-wireshark-deauth-workflow",
+    "destination": "/home/jack/projects/wintermute2026/apps/ghostesp-wireshark-deauth-workflow",
+    "compatibility_link": true
+  },
+  {
+    "kind": "organize-existing-project",
+    "source": "/home/jack/projects/wintermute2026/ble-fingerprint",
+    "destination": "/home/jack/projects/wintermute2026/apps/ble-fingerprint",
+    "compatibility_link": true
+  },
+  {
+    "kind": "organize-existing-project",
+    "source": "/home/jack/projects/wintermute2026/ghostesp-uart-capture-fix",
+    "destination": "/home/jack/projects/wintermute2026/apps/ghostesp-uart-capture-fix",
+    "compatibility_link": true
+  },
+  {
+    "kind": "organize-existing-project",
+    "source": "/home/jack/projects/wintermute2026/marauder",
+    "destination": "/home/jack/projects/wintermute2026/apps/marauder",
+    "compatibility_link": true
+  },
+  {
+    "kind": "organize-existing-project",
+    "source": "/home/jack/projects/wintermute2026/cai-ollama",
+    "destination": "/home/jack/projects/wintermute2026/apps/cai-ollama",
+    "compatibility_link": true
+  },
+  {
+    "kind": "organize-existing-project",
+    "source": "/home/jack/projects/wintermute2026/performer-db",
+    "destination": "/home/jack/projects/wintermute2026/apps/performer-db",
+    "compatibility_link": true
+  },
+  {
+    "kind": "consolidate-workspace-area",
+    "source": "/home/jack/projects/apps",
+    "destination": "/home/jack/projects/wintermute2026/apps",
+    "compatibility_link": true
+  },
+  {
+    "kind": "consolidate-workspace-area",
+    "source": "/home/jack/projects/docs",
+    "destination": "/home/jack/projects/wintermute2026/docs",
+    "compatibility_link": true
+  },
+  {
+    "kind": "consolidate-workspace-area",
+    "source": "/home/jack/projects/plans",
+    "destination": "/home/jack/projects/wintermute2026/plans",
+    "compatibility_link": true
+  },
+  {
+    "kind": "consolidate-workspace-area",
+    "source": "/home/jack/projects/scripts",
+    "destination": "/home/jack/projects/wintermute2026/scripts",
+    "compatibility_link": true
+  },
+  {
+    "kind": "consolidate-workspace-area",
+    "source": "/home/jack/projects/shared",
+    "destination": "/home/jack/projects/wintermute2026/shared",
+    "compatibility_link": true
+  },
+  {
+    "kind": "consolidate-legacy-project",
+    "source": "/home/jack/projects2/mt",
+    "destination": "/home/jack/projects/wintermute2026/apps/mt",
+    "compatibility_link": true
+  },
+  {
+    "kind": "consolidate-legacy-project",
+    "source": "/home/jack/projects2/hermes-skills",
+    "destination": "/home/jack/projects/wintermute2026/apps/hermes-skills",
+    "compatibility_link": true
+  },
+  {
+    "kind": "consolidate-legacy-project",
+    "source": "/home/jack/projects2/openclaw-skills",
+    "destination": "/home/jack/projects/wintermute2026/apps/openclaw-skills",
+    "compatibility_link": true
+  },
+  {
+    "kind": "consolidate-legacy-project",
+    "source": "/home/jack/projects2/hackrf-ops",
+    "destination": "/home/jack/projects/wintermute2026/apps/hackrf-ops",
+    "compatibility_link": true
+  },
+  {
+    "kind": "consolidate-legacy-project",
+    "source": "/home/jack/projects2/smutsearch",
+    "destination": "/home/jack/projects/wintermute2026/apps/smutsearch",
+    "compatibility_link": true
+  },
+  {
+    "kind": "consolidate-legacy-project",
+    "source": "/home/jack/projects2/vesper",
+    "destination": "/home/jack/projects/wintermute2026/apps/vesper",
+    "compatibility_link": true
+  },
+  {
+    "kind": "consolidate-legacy-project",
+    "source": "/home/jack/projects2/phone-node",
+    "destination": "/home/jack/projects/wintermute2026/apps/phone-node",
+    "compatibility_link": true
+  },
+  {
+    "kind": "add-legacy-source",
+    "source": "/home/jack/projects2/performer-db/usage.txt",
+    "destination": "/home/jack/projects/wintermute2026/apps/performer-db/usage.txt",
+    "sha256": "0783714a95fd6913c5c4d127820b60beb8f2ed14ca6c9449d30bfda6e24d3241"
+  },
+  {
+    "kind": "live-development-copy",
+    "source": "/home/jack/devicedb/README.md",
+    "destination": "/home/jack/projects/wintermute2026/apps/devicedb/README.md"
+  },
+  {
+    "kind": "live-development-copy",
+    "source": "/home/jack/devicedb/CHECKPOINT.md",
+    "destination": "/home/jack/projects/wintermute2026/apps/devicedb/CHECKPOINT.md"
+  },
+  {
+    "kind": "live-development-copy",
+    "source": "/home/jack/devicedb/NOTES.md",
+    "destination": "/home/jack/projects/wintermute2026/apps/devicedb/NOTES.md"
+  },
+  {
+    "kind": "live-development-copy",
+    "source": "/home/jack/devicedb/dashboard.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/devicedb/dashboard.py"
+  },
+  {
+    "kind": "live-development-copy",
+    "source": "/home/jack/devicedb/devicedb.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/devicedb/devicedb.py"
+  },
+  {
+    "kind": "live-development-copy",
+    "source": "/home/jack/devicedb/schema.sql",
+    "destination": "/home/jack/projects/wintermute2026/apps/devicedb/schema.sql"
+  },
+  {
+    "kind": "live-development-copy",
+    "source": "/home/jack/devicedb/sweep.sh",
+    "destination": "/home/jack/projects/wintermute2026/apps/devicedb/sweep.sh"
+  },
+  {
+    "kind": "live-development-copy",
+    "source": "/home/jack/devicedb/.gitignore",
+    "destination": "/home/jack/projects/wintermute2026/apps/devicedb/.gitignore"
+  },
+  {
+    "kind": "live-development-copy",
+    "source": "/home/jack/devicedb/docs",
+    "destination": "/home/jack/projects/wintermute2026/apps/devicedb/docs"
+  },
+  {
+    "kind": "complete-layout",
+    "master": "/home/jack/projects/wintermute2026",
+    "original_main_unchanged": true,
+    "origin_preserved": true
+  },
+  {
+    "kind": "archive-duplicate-source-copy",
+    "source": "/home/jack/projects2/performer-db",
+    "destination": "/home/jack/projects/wintermute2026/apps/performer-db",
+    "recovery_copy": "/home/jack/projects/backups/2026-10-03-consolidation/projects2-performer-db",
+    "compatibility_link": true
+  }
+]

@@ -1,0 +1,855 @@
+{
+  "checks": [
+    {
+      "check": "Original main HEAD preserved",
+      "passed": true
+    },
+    {
+      "check": "Origin retained",
+      "passed": true
+    },
+    {
+      "check": "Workspace is current branch",
+      "passed": true
+    },
+    {
+      "check": "Workspace has no publishing upstream",
+      "passed": true
+    },
+    {
+      "check": "Preserved history central",
+      "passed": true
+    },
+    {
+      "check": "Preserved history devicedb",
+      "passed": true
+    },
+    {
+      "check": "Preserved history phone-node",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/mcp-kit/wintermute2026",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects/wintermute2026/hermes-skills-pool",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects/wintermute2026/gpu-status",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects/wintermute2026/forum-dl-vbulletin-fix",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects/wintermute2026/clawhub-taxonomy",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects/wintermute2026/hackrf",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects/wintermute2026/central",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects/wintermute2026/openclaw-subagents",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects/wintermute2026/hf-model-vetting",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects/wintermute2026/session-dossier",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects/wintermute2026/devicedb",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects/wintermute2026/ollama-benchmarks",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects/wintermute2026/runpod-context-window-fix",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects/wintermute2026/ghostesp-wireshark-deauth-workflow",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects/wintermute2026/ble-fingerprint",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects/wintermute2026/ghostesp-uart-capture-fix",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects/wintermute2026/marauder",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects/wintermute2026/cai-ollama",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects/wintermute2026/performer-db",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects/apps",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects/docs",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects/plans",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects/scripts",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects/shared",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects2/mt",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects2/hermes-skills",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects2/openclaw-skills",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects2/hackrf-ops",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects2/smutsearch",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects2/vesper",
+      "passed": true
+    },
+    {
+      "check": "Compatibility link /home/jack/projects2/phone-node",
+      "passed": true
+    },
+    {
+      "check": "Copied source hash /home/jack/projects/wintermute2026/apps/performer-db/usage.txt",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/performer-db/pipeline/crawler/fetch_thread.py",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/performer-db/pipeline/db/merge_thread.py",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/performer-db/pipeline/db/store.py",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/performer-db/pipeline/extractor/extract_facts.py",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/performer-db/pipeline/extractor/resolve.py",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/performer-db/pipeline/parser/parse_posts.py",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/performer-db/pipeline/webui/app.py",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/performer-db/pipeline/webui/cleanup_noise.py",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/performer-db/subtitler/pod_server.py",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/performer-db/subtitler/submit.py",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/performer-db/subtitler/subs.py",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/performer-db/srt-dossier/README.md",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/performer-db/srt-dossier/dossier.py",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/performer-db/srt-dossier/run_dossier.sh",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/session-dossier/DEPLOY_NOTES.md",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/session-dossier/README.md",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/session-dossier/_iter_sessions.py",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/session-dossier/apply_speaker_map.py",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/session-dossier/dossier",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/session-dossier/group_sessions.py",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/session-dossier/llm.py",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/session-dossier/pod_diarize.py",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/session-dossier/pod_requirements_diarize.txt",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/session-dossier/pod_server_v2.py",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/session-dossier/session2txt.py",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/session-dossier/split_speakers_srt.py",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/session-dossier/prompts/identify_speakers.md",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/session-dossier/prompts/interview_dossier.md",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/session-dossier/prompts/merge_dossiers.md",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/session-dossier/prompts/subject_dossier.md",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/performer-db/sitefinder/sitefinder.py",
+      "passed": true
+    },
+    {
+      "check": "Live source snapshot hash /home/jack/projects/wintermute2026/apps/performer-db/sitefinder/sitefinder_forums.py",
+      "passed": true
+    },
+    {
+      "check": "Recovery bundle devicedb.bundle",
+      "passed": true
+    },
+    {
+      "check": "Recovery bundle wintermute.bundle",
+      "passed": true
+    },
+    {
+      "check": "Recovery bundle central.bundle",
+      "passed": true
+    },
+    {
+      "check": "Recovery bundle phone-node.bundle",
+      "passed": true
+    },
+    {
+      "check": "Original source exists README.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists ble-fingerprint/INSTALL.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists ble-fingerprint/README.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists ble-fingerprint/ble_fingerprint.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists cai-ollama/INSTALL.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists cai-ollama/README.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists cai-ollama/cai-run",
+      "passed": true
+    },
+    {
+      "check": "Original source exists cai-ollama/find-provider-key.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists central/.gitignore",
+      "passed": true
+    },
+    {
+      "check": "Original source exists central/ADMIN.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists central/DESIGN.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists central/NOTES.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists central/admin.sh",
+      "passed": true
+    },
+    {
+      "check": "Original source exists central/deploy.sh",
+      "passed": true
+    },
+    {
+      "check": "Original source exists central/es/models-template.json",
+      "passed": true
+    },
+    {
+      "check": "Original source exists central/es/observations-template.json",
+      "passed": true
+    },
+    {
+      "check": "Original source exists central/es/project.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists central/es/setup.sh",
+      "passed": true
+    },
+    {
+      "check": "Original source exists central/project_cron.sh",
+      "passed": true
+    },
+    {
+      "check": "Original source exists central/report_build.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists central/requirements.txt",
+      "passed": true
+    },
+    {
+      "check": "Original source exists central/schema.sql",
+      "passed": true
+    },
+    {
+      "check": "Original source exists central/server.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists central/test_client.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists clawhub-taxonomy/INSTALL.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists clawhub-taxonomy/README.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists clawhub-taxonomy/cluster_skills.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists clawhub-taxonomy/embed_skills.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists clawhub-taxonomy/taxonomy.json",
+      "passed": true
+    },
+    {
+      "check": "Original source exists devicedb/.gitignore",
+      "passed": true
+    },
+    {
+      "check": "Original source exists devicedb/CHECKPOINT.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists devicedb/INSTALL.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists devicedb/NOTES.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists devicedb/README.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists devicedb/dashboard.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists devicedb/devicedb.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists devicedb/schema.sql",
+      "passed": true
+    },
+    {
+      "check": "Original source exists devicedb/sweep.sh",
+      "passed": true
+    },
+    {
+      "check": "Original source exists forum-dl-vbulletin-fix/README.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists forum-dl-vbulletin-fix/base-tag-fallback.patch",
+      "passed": true
+    },
+    {
+      "check": "Original source exists ghostesp-uart-capture-fix/README.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists ghostesp-uart-capture-fix/esp32_attack_capture.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists ghostesp-wireshark-deauth-workflow/README.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists gpu-status/INSTALL.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists gpu-status/README.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists gpu-status/gpu-status.sh",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hackrf/INSTALL.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hackrf/README-hackrf-recon.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hackrf/README.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hackrf/device_dump/RECON.TXT",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hackrf/device_dump/applist.txt",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hackrf/device_dump/captures_ls.txt",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hackrf/device_dump/freqman_ls.txt",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hackrf/device_dump/recon.ini",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hackrf/device_dump/rx_tx_recon.ini",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hackrf/device_dump/sd_root_ls.txt",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hackrf/device_dump/settings_ls.txt",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hackrf/hackrf-elk.conf",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hackrf/hackrf-fm-monitor.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hackrf/hackrf_detect.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hackrf/hackrf_recon.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hackrf/hackrf_serial.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hackrf/signal_analysis.png",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hermes-skills-pool/README.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hermes-skills-pool/bruce-esp32-control/SKILL.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hermes-skills-pool/ghostesp-file-transfer/SKILL.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hermes-skills-pool/ghostesp-wifi-attack-chain/SKILL.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hermes-skills-pool/ghostesp-wifi-recon-chain/SKILL.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hermes-skills-pool/ghostesp-wifi-recon-chain/scripts/module1_passive_scan.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hermes-skills-pool/ghostesp-wifi-recon-chain/scripts/module2_aggressive_probe.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hermes-skills-pool/hackrf-portapack-control/SKILL.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hermes-skills-pool/hackrf-portapack-control/scripts/portapack_control.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hf-model-vetting/INSTALL.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hf-model-vetting/README.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists hf-model-vetting/hf-vet.sh",
+      "passed": true
+    },
+    {
+      "check": "Original source exists marauder/INSTALL.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists marauder/README.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists marauder/esp32_bt_sweep.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists marauder/marauder_info.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists marauder/marauder_probe.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists marauder/marauder_probe2.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists marauder/marauder_probe3.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists ollama-benchmarks/INSTALL.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists ollama-benchmarks/README.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists ollama-benchmarks/gt_test.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists ollama-benchmarks/multi_q.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists ollama-benchmarks/oh_bisect.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists ollama-benchmarks/oh_bisect2.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists ollama-benchmarks/prefill_bench.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists ollama-benchmarks/think_test.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists openclaw-subagents/INSTALL.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists openclaw-subagents/README.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists performer-db/README.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists performer-db/docs/architecture.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists performer-db/docs/sitefinder.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists performer-db/docs/srt-dossier.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists performer-db/docs/subtitler.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists performer-db/pipeline/crawler/fetch_thread.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists performer-db/pipeline/crawler/forum_download_page.sh",
+      "passed": true
+    },
+    {
+      "check": "Original source exists performer-db/pipeline/db/merge_thread.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists performer-db/pipeline/db/store.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists performer-db/pipeline/extractor/extract_facts.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists performer-db/pipeline/extractor/resolve.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists performer-db/pipeline/parser/parse_posts.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists performer-db/pipeline/webui/app.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists performer-db/pipeline/webui/cleanup_noise.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists performer-db/sitefinder/sitefinder.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists performer-db/sitefinder/sitefinder_forums.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists performer-db/srt-dossier/README.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists performer-db/srt-dossier/dossier.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists performer-db/srt-dossier/run_dossier.sh",
+      "passed": true
+    },
+    {
+      "check": "Original source exists performer-db/subtitler/pod_server.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists performer-db/subtitler/submit.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists performer-db/subtitler/subs.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists runpod-context-window-fix/README.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists session-dossier/DEPLOY_NOTES.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists session-dossier/README.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists session-dossier/_iter_sessions.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists session-dossier/apply_speaker_map.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists session-dossier/dossier",
+      "passed": true
+    },
+    {
+      "check": "Original source variant session-dossier/dossier",
+      "passed": true
+    },
+    {
+      "check": "Original source exists session-dossier/group_sessions.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists session-dossier/llm.py",
+      "passed": true
+    },
+    {
+      "check": "Original source variant session-dossier/llm.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists session-dossier/pod_diarize.py",
+      "passed": true
+    },
+    {
+      "check": "Original source variant session-dossier/pod_diarize.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists session-dossier/pod_requirements_diarize.txt",
+      "passed": true
+    },
+    {
+      "check": "Original source exists session-dossier/pod_server_v2.py",
+      "passed": true
+    },
+    {
+      "check": "Original source variant session-dossier/pod_server_v2.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists session-dossier/prompts/identify_speakers.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists session-dossier/prompts/interview_dossier.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists session-dossier/prompts/merge_dossiers.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists session-dossier/prompts/subject_dossier.md",
+      "passed": true
+    },
+    {
+      "check": "Original source exists session-dossier/session2txt.py",
+      "passed": true
+    },
+    {
+      "check": "Original source exists session-dossier/split_speakers_srt.py",
+      "passed": true
+    },
+    {
+      "check": "Final performer-db compatibility link",
+      "passed": true
+    }
+  ],
+  "original_source_files_verified": 131,
+  "data_artifacts_not_opened": [
+    "devicedb/inventory.db.bak-20260917-120749",
+    "session-dossier/sessions_audit.json",
+    "session-dossier/sessions_audit.txt"
+  ],
+  "note": "Filesystem/Git migration checks only; no application tests or inference."
+}

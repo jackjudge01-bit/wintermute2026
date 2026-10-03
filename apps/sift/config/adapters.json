@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "max_file_mb": 16,
+  "encoding": "utf-8",
+  "download_hosts": ["mega.nz", "mediafire.com", "depositfiles.com", "1fichier.com", "rapidgator.net", "nitroflare.com", "gofile.io"],
+  "adapters": [
+    {
+      "name": "vbulletin",
+      "body": {"tag": "div", "id_prefix": "post_message_"},
+      "container": {"tag": "table", "id_prefix": "post"},
+      "author": {"class": "bigusername"},
+      "date": {"class": "thead"},
+      "quotes": [{"tag": "blockquote"}, {"class": "quote"}, {"tag": "td", "class": "alt2", "text_contains": "Originally Posted by"}]
+    },
+    {
+      "name": "xenforo",
+      "body": {"class": "message-body"},
+      "container": {"tag": "article", "class": "message"},
+      "author": {"class": "username"},
+      "date": {"tag": "time"},
+      "quotes": [{"tag": "blockquote"}]
+    },
+    {
+      "name": "synthetic",
+      "body": {"class": "post-body"},
+      "container": {"tag": "article", "class": "post"},
+      "author": {"class": "author"},
+      "date": {"tag": "time"},
+      "quotes": [{"tag": "blockquote"}]
+    }
+  ]
+}

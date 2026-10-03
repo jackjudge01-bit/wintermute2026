@@ -1,0 +1,51 @@
+# ── field-node config ────────────────────────────────────────────────────────
+# Copy to $HOME/field/conf/field.conf and edit. Sourced by the phone scripts.
+
+DEVICE_NAME="phone"                 # tag written into every record
+
+# ── transport ────────────────────────────────────────────────────────────────
+# telegram | ntfy | rsync | sms
+#   telegram — works on ANY network. Server holds the queue. Bidirectional.
+#   ntfy     — works on ANY network. Simplest. Public topic = weak privacy.
+#   rsync    — home LAN only. Use only if you never roam.
+#   sms      — heartbeat only (Android caps 30 msg/30 min).
+TRANSPORT="telegram"
+
+# ── telegram (recommended) ───────────────────────────────────────────────────
+# 1. Message @BotFather → /newbot → copy the token.
+# 2. Message your own bot once ("hi"), then get your chat id:
+#      curl -s "https://api.telegram.org/bot<TOKEN>/getUpdates" | jq -r '.result[0].message.chat.id'
+TELEGRAM_BOT_TOKEN=""
+TELEGRAM_CHAT_ID=""
+TELEGRAM_API="https://api.telegram.org"
+
+# ── ntfy (alternative) ───────────────────────────────────────────────────────
+# Pick a LONG random topic — on the public server it is the only secret.
+#   head -c 18 /dev/urandom | base64 | tr -d '/+=' | tr 'A-Z' 'a-z'
+NTFY_URL="https://ntfy.sh"
+NTFY_TOPIC=""
+
+# ── rsync (home LAN only) ────────────────────────────────────────────────────
+REMOTE_USER="jack"
+REMOTE_HOST="192.168.1.80"
+REMOTE_PORT=22
+REMOTE_DIR="/home/jack/phone-ingest"
+SSH_KEY="$HOME/.ssh/id_ed25519"
+
+# ── sms heartbeat (optional, off by default) ─────────────────────────────────
+SMS_HEARTBEAT=0
+SMS_NUMBER=""
+SMS_EVERY=21600                     # seconds between heartbeats (6h)
+
+# ── collection cadence (seconds) ─────────────────────────────────────────────
+WIFI_SECS=180                       # Android throttles scans; don't go below ~120
+LOC_SECS=180
+CELL_SECS=600
+STATUS_SECS=900
+LOC_PROVIDER="network"              # network = cheap; gps = battery hog
+
+# ── spool hygiene ────────────────────────────────────────────────────────────
+ROTATE_SECS=900                     # close + queue a file after this long
+MAX_BYTES=1048576                   # ...or this big
+TICK=30                             # supervisor loop interval
+BATT_FLOOR=10                       # skip collection below this battery %

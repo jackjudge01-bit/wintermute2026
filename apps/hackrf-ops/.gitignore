@@ -1,0 +1,5 @@
+captures/*.raw
+captures/*.iq
+*.raw
+__pycache__/
+.venv/

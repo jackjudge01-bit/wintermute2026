@@ -1,0 +1,877 @@
+#!/usr/bin/env bash
+# dossier — single self-contained script. No external script calls.
+# usage: dossier [-s|--subs-only] [-c|--curate] <dir|file|glob> [more targets]
+#   -s    subtitles only: diarize + split speaker SRTs; no LLM, no DOSSIER-*.md
+#   -c    curate: media DIRECTLY in a dir is ONE related collection (no subdir
+#         recursion) -> one DOSSIER-<dir>.md
+#   dir   -> (default) each top-level video isolated into its own DOSSIER-<stem>.md;
+#            each media-bearing subdir handled as its own unit
+#   file  -> one-file dossier                        -> DOSSIER-<stem>.md
+#   glob  -> matched files and/or dirs (quoted or unquoted)
+set -uo pipefail
+
+# ------------------------------------------------------------------
+# resolve real script dir (for locating sibling python helpers ONLY)
+# ------------------------------------------------------------------
+SOURCE="${BASH_SOURCE[0]}"
+while [[ -L "$SOURCE" ]]; do
+  SD="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+  SOURCE="$(readlink "$SOURCE")"
+  [[ $SOURCE != /* ]] && SOURCE="$SD/$SOURCE"
+done
+SD="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+LOG=/home/jack/session-dossier/dossier.log
+CHUNK_CHARS=45000
+
+# ------------------------------------------------------------------
+# STAGE_ROOT — where symlink "stage" dirs are built for file/curate
+# targets. MUST live on a Linux fs that supports symlinks: the media
+# often lives on exFAT/NTFS VeraCrypt volumes (e.g. /media/veracrypt*),
+# and exFAT/FAT cannot hold symlinks at all (`ln -s` -> "Operation not
+# permitted"). Staging under /tmp (ext4/tmpfs) with links POINTING AT
+# the real media on exFAT works fine — only CREATING a symlink ON exFAT
+# fails. Stage dirs are keyed by <label>.<hash> so they stay unique and
+# resumable, and are safe to purge (they hold only symlinks).
+STAGE_ROOT="${DOSSIER_STAGE_ROOT:-/tmp/dossier-stage}"
+
+# ------------------------------------------------------------------
+# pod GPU-model swap config (used by ensure_model)
+# ------------------------------------------------------------------
+POD_HOST="root@216.249.100.66"
+POD_PORT="21090"
+POD_SSH_OPTS=(-o StrictHostKeyChecking=no -o ConnectTimeout=15 -o BatchMode=yes -p "$POD_PORT")
+POD_EDGE="https://1zf8hs8aewguml-8080.proxy.runpod.net"
+POD_TOKEN="4e8f76673deaf6d93d9641a8041dedeae0563f07477221c744c719d60b75ebc7"
+POD_UA="Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
+POD_OLLAMA="http://127.0.0.1:11434"   # Ollama control API (pod-local; reach via SSH)
+POD_SUBS="http://127.0.0.1:8001"      # subtitler (pod-local; reach via SSH)
+
+# The two models the pipeline swaps between.
+DIAR_MODEL="large-v3"                                                     # subtitler whisperx ASR + diarization
+LLM_MODEL="hf.co/mradermacher/Huihui-Qwen3.6-27B-abliterated-GGUF:Q4_K_M" # Ollama OpenAI-compatible server
+
+# HARD RULE (user order): NEVER use -1 / any never-expire keep-alive for the
+# LLM. The model must eject ON REQUEST (via pod_eject_ollama), with NO time
+# limit holding it in VRAM. keep_alive=0 tells Ollama not to keep the model
+# resident after the call, so nothing pins llama-server (~26.5 GB) in VRAM;
+# explicit eject is what frees it, on demand.
+LLM_KEEP_ALIVE="0"
+
+ts() { date '+%H:%M:%S'; }
+
+# ------------------------------------------------------------------
+# run-mode flags (set by main's option parser)
+#   SUBS_ONLY=1  -> phase 1 + speaker-SRT split only; no LLM / no DOSSIER.
+#   CURATE=1     -> a DIRECTORY target is ONE related collection built
+#                   from the media DIRECTLY in it (no subdir recursion);
+#                   yields a single DOSSIER-<dir>.md.
+#   default      -> a DIRECTORY target isolates each top-level loose
+#                   video into its own one-file dossier, and each
+#                   media-bearing SUBDIR becomes its own curated unit.
+# ------------------------------------------------------------------
+SUBS_ONLY=0
+CURATE=0
+
+# ------------------------------------------------------------------
+# is_media <path>  — true for the media extensions group_sessions.py
+# accepts (.mp4 .mkv .mov .avi .m4v .ts .webm .wmv .mpg .mpeg).
+# ------------------------------------------------------------------
+is_media() {
+  case "${1,,}" in
+    *.mp4|*.mkv|*.mov|*.avi|*.m4v|*.ts|*.webm|*.wmv|*.mpg|*.mpeg) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# ------------------------------------------------------------------
+# sel_hash <abs-path> ...  — stable 8-hex digest of the (sorted)
+# selection, so a given file collection always maps to the same work
+# dir (resume keeps working) while distinct collections never collide.
+# ------------------------------------------------------------------
+sel_hash() {
+  printf '%s\n' "$@" | sort | sha1sum | cut -c1-8
+}
+
+# ------------------------------------------------------------------
+# dir_has_direct_media <dir>  — true if <dir> DIRECTLY contains >=1 media
+# file (non-recursive).
+# ------------------------------------------------------------------
+dir_has_direct_media() {
+  local d="$1" f
+  local -a entries=()
+  shopt -s nullglob
+  entries=( "$d"/* )
+  shopt -u nullglob
+  for f in "${entries[@]}"; do
+    [[ -f "$f" ]] && is_media "$f" && return 0
+  done
+  return 1
+}
+
+# ------------------------------------------------------------------
+# make_curate_target <dir>  — CURATE mode for a single directory.
+# Treats the media DIRECTLY in <dir> (no subdir recursion) as ONE
+# related collection -> a single DOSSIER-<dir>.md.  Records the selected
+# files in a hashed workdir (like make_file_target) but anchors the
+# output/SRTs in <dir> under the dir's own basename.
+#   anchor  = <dir>                      (SRTs + output live here)
+#   label   = <dir> basename
+#   workdir = <dir>/_dossier/<label>.<hash>
+#   outpath = <dir>/DOSSIER-<label>.md
+#   scandir = <workdir>/stage
+# ------------------------------------------------------------------
+make_curate_target() {
+  local dir label anchor hash workdir outpath stage f
+  local -a abs=() entries=()
+  anchor="$(readlink -f "$1")"
+  dir="$anchor"
+  label="$(basename "$anchor")"
+
+  shopt -s nullglob
+  entries=( "$dir"/* )
+  shopt -u nullglob
+  for f in "${entries[@]}"; do
+    [[ -f "$f" ]] && is_media "$f" && abs+=( "$(readlink -f "$f")" )
+  done
+  [[ ${#abs[@]} -gt 0 ]] || return 1
+
+  hash="$(sel_hash "${abs[@]}")"
+  workdir="$anchor/_dossier/$label.$hash"
+  outpath="$anchor/DOSSIER-$label.md"
+  # Stage lives on a symlink-capable fs (STAGE_ROOT, /tmp), NOT inside the
+  # workdir, which may sit on exFAT/NTFS (VeraCrypt) where symlinks fail.
+  stage="$STAGE_ROOT/$label.$hash/stage"
+  mkdir -p "$workdir"
+  printf '%s\n' "${abs[@]}" > "$workdir/selection.txt"
+  printf 'file|%s|%s|%s|%s|%s\n' "$anchor" "$label" "$workdir" "$outpath" "$stage"
+}
+
+# ------------------------------------------------------------------
+# make_dir_target <dir>  — expand a DIRECTORY target into isolated
+# units of work.  Behaviour depends on CURATE:
+#
+#   CURATE=1  -> the media DIRECTLY in <dir> is ONE related collection
+#                (no subdir recursion) -> a single DOSSIER-<dir>.md
+#                (via make_curate_target).
+#
+#   CURATE=0  -> ISOLATION with per-subdir curation:
+#                  * every loose media file DIRECTLY in <dir> (the top
+#                    level) becomes its OWN one-file target
+#                    (make_file_target), so DOSSIER-abc.md never leaks
+#                    into DOSSIER-zbx.md;
+#                  * every media-bearing SUBDIR is treated as its own
+#                    isolated, curated unit -> one combined
+#                    DOSSIER-<subdir>.md per subdir (make_curate_target),
+#                    with no leakage between subdirs or into the loose
+#                    top-level files.
+#
+#   In BOTH modes: if nothing matched, a single fallback dir record for
+#   the root is emitted so the pipeline reports "no sessions".
+# ------------------------------------------------------------------
+make_dir_target() {
+  local root d label n=0 f
+  local -a subdirs=() entries=()
+  # Resolve to an absolute path first: `find .` would test the start point
+  # "." against the `-name '.*'` prune and drop the whole tree.
+  root="$(readlink -f "$1")"
+
+  if [[ "$CURATE" == "1" ]]; then
+    if make_curate_target "$root"; then
+      return 0
+    fi
+    label="$(basename "$root")"
+    printf 'dir|%s|%s|%s|%s|%s\n' \
+      "$root" "$label" "$root/_dossier" "$root/DOSSIER-$label.md" "$root"
+    return 0
+  fi
+
+  # --- default: top-level files isolated, each subdir curated --------
+  # (1) loose media DIRECTLY in root -> one isolated dossier each.
+  shopt -s nullglob
+  entries=( "$root"/* )
+  shopt -u nullglob
+  for f in "${entries[@]}"; do
+    [[ -f "$f" ]] && is_media "$f" || continue
+    make_file_target "$f"
+    n=$((n + 1))
+  done
+
+  # (2) each media-bearing SUBDIR (anywhere below root, skipping hidden
+  #     dirs and _dossier) -> one curated unit.
+  while IFS= read -r d; do subdirs+=( "$d" ); done < <(
+    find "$root" -mindepth 1 \( -name '.*' -o -name '_dossier' \) -prune -o -type d -print
+  )
+  for d in "${subdirs[@]}"; do
+    if make_curate_target "$d"; then
+      n=$((n + 1))
+    fi
+  done
+
+  if [[ $n -eq 0 ]]; then
+    label="$(basename "$root")"
+    printf 'dir|%s|%s|%s|%s|%s\n' \
+      "$root" "$label" "$root/_dossier" "$root/DOSSIER-$label.md" "$root"
+  fi
+}
+
+# ------------------------------------------------------------------
+# make_file_target <file> ...  — record for a single FILE or a file
+# collection.  Records the selected absolute paths in
+# <workdir>/selection.txt; phase1 turns that into a symlink stage so
+# the UNCHANGED group_sessions.py sees exactly this selection.
+#   anchor  = common parent dir, or $PWD when the parents differ
+#   label   = file stem (1 file) | common parent basename (>=2 files,
+#             one parent) | "collection" (>=2 files, several parents)
+#   workdir = <anchor>/_dossier/<label>.<hash>
+#   scandir = <workdir>/stage
+# ------------------------------------------------------------------
+make_file_target() {
+  local -a files=() abs=() parents=()
+  local -A seen=()
+  local f p label anchor hash workdir outpath stage
+  for f in "$@"; do files+=( "$f" ); done
+  for f in "${files[@]}"; do abs+=( "$(readlink -f "$f")" ); done
+
+  for p in "${abs[@]}"; do seen["$(dirname "$p")"]=1; done
+  parents=( "${!seen[@]}" )
+
+  if [[ ${#files[@]} -eq 1 ]]; then
+    anchor="$(dirname "${abs[0]}")"
+    label="$(basename "${abs[0]}")"
+    label="${label%.*}"
+  elif [[ ${#parents[@]} -eq 1 ]]; then
+    anchor="${parents[0]}"
+    label="$(basename "$anchor")"
+  else
+    anchor="$(pwd)"
+    label="collection"
+  fi
+
+  hash="$(sel_hash "${abs[@]}")"
+  workdir="$anchor/_dossier/$label.$hash"
+  outpath="$anchor/DOSSIER-$label.md"
+  # Stage lives on a symlink-capable fs (STAGE_ROOT, /tmp), NOT inside the
+  # workdir, which may sit on exFAT/NTFS (VeraCrypt) where symlinks fail.
+  stage="$STAGE_ROOT/$label.$hash/stage"
+  mkdir -p "$workdir"
+  printf '%s\n' "${abs[@]}" > "$workdir/selection.txt"
+  printf 'file|%s|%s|%s|%s|%s\n' "$anchor" "$label" "$workdir" "$outpath" "$stage"
+}
+
+# ------------------------------------------------------------------
+# build_target_list: resolve $@ into targets using LONGEST-MATCH.
+#   Scanning the args left to right, for the remaining a1..an find the
+#   LARGEST k such that the space-joined a1..ak resolves to
+#     - an existing DIRECTORY, or
+#     - an existing MEDIA FILE, or
+#     - a glob that matches dirs / media files.
+#   Consume those k args as ONE target and repeat on the rest.  This
+#   keeps unquoted paths whose parent dir contains spaces whole (a bare
+#   file is reached instead of the first matching parent dir).
+#   Prints one record per target: kind|anchor|label|workdir|outpath|scandir
+#   (see make_*_target).  A DIRECTORY expands via make_dir_target into
+#   one isolated unit per media-bearing subdir; a glob's matched files
+#   collapse into ONE file-collection target.
+# ------------------------------------------------------------------
+build_target_list() {
+  local -a out=() args=( "$@" )
+  local n=${#args[@]} i=0 k j g matched rem
+  local _oldifs m
+  while [[ $i -lt $n ]]; do
+    matched=0
+    k=$(( n - i ))
+    while [[ $k -ge 1 ]]; do
+      g="${args[$i]}"
+      j=1
+      while [[ $j -lt $k ]]; do
+        g="$g ${args[$(( i + j ))]}"
+        j=$(( j + 1 ))
+      done
+
+      # --- existing directory -------------------------------------
+      if [[ -d "$g" ]]; then
+        out+=( "$(make_dir_target "$g")" )
+        matched=1
+      # --- existing media file ------------------------------------
+      elif [[ -f "$g" ]] && is_media "$g"; then
+        out+=( "$(make_file_target "$g")" )
+        matched=1
+      # --- glob chars anywhere (* ? [) ----------------------------
+      elif [[ "$g" == *[\*\?\[]* ]]; then
+        local -a gdirs=() gfiles=()
+        shopt -s nullglob
+        _oldifs=$IFS
+        IFS=
+        for m in $g; do
+          if [[ -d "$m" ]]; then
+            gdirs+=( "$m" )
+          elif [[ -f "$m" ]] && is_media "$m"; then
+            gfiles+=( "$m" )
+          fi
+        done
+        IFS=$_oldifs
+        shopt -u nullglob
+        if [[ ${#gdirs[@]} -gt 0 || ${#gfiles[@]} -gt 0 ]]; then
+          for m in "${gdirs[@]}"; do out+=( "$(make_dir_target "$m")" ); done
+          [[ ${#gfiles[@]} -eq 0 ]] || out+=( "$(make_file_target "${gfiles[@]}")" )
+          matched=1
+        fi
+      fi
+
+      [[ $matched -eq 1 ]] && break
+      k=$(( k - 1 ))
+    done
+
+    if [[ $matched -eq 0 ]]; then
+      rem="${args[$i]}"
+      j=$(( i + 1 ))
+      while [[ $j -lt $n ]]; do rem="$rem ${args[$j]}"; j=$(( j + 1 )); done
+      echo "no target matched: $rem" >&2
+      return 1
+    fi
+    i=$(( i + k ))
+  done
+
+  [[ ${#out[@]} -gt 0 ]] || { echo "no target matched: $*" >&2; return 1; }
+  printf '%s\n' "${out[@]}"
+}
+
+# ------------------------------------------------------------------
+# group_sessions <dir> [outjson]
+#   writes <outjson> (default <dir>/_dossier/sessions.json); returns
+#   non-zero when the scan yields no sessions.
+# ------------------------------------------------------------------
+group_sessions() {
+  local dir="$1"
+  local outjson="${2:-$dir/_dossier/sessions.json}"
+  mkdir -p "$(dirname "$outjson")"
+  python3 "$SD/group_sessions.py" "$dir" --json --recursive > "$outjson" || return 1
+  python3 - "$outjson" <<'PYEOF'
+import json, sys
+d = json.load(open(sys.argv[1]))
+sessions = d["sessions"] if isinstance(d, dict) else d
+sys.exit(0 if sessions else 1)
+PYEOF
+}
+
+iter_sessions() {
+  python3 "$SD/_iter_sessions.py" "$1/sessions.json" "$1"
+}
+
+build_session_audio() {
+  local out="$1"; shift
+  local work list man offset base wav dur
+  work=$(mktemp -d /tmp/session_build_XXXXXX)
+  list="$work/list.txt"
+  man="${out}.manifest.tsv"
+  : > "$list"; : > "$man"
+  offset="0"
+  for f in "$@"; do
+    base=$(basename "$f")
+    wav="$work/$(printf '%04d' $RANDOM).wav"
+    ffmpeg -nostdin -v error -i "$f" -vn -ac 1 -ar 16000 -c:a pcm_s16le "$wav" || { rm -rf "$work"; return 1; }
+    dur=$(ffprobe -v quiet -show_entries format=duration -of csv=p=0 "$wav")
+    [[ -n "$dur" ]] || { echo "no duration: $f" >&2; rm -rf "$work"; return 1; }
+    echo "file '$wav'" >> "$list"
+    printf '%s\t%s\t%s\n' "$base" "$offset" "$dur" >> "$man"
+    offset=$(python3 -c "print($offset + $dur)")
+  done
+  ffmpeg -nostdin -v error -f concat -safe 0 -i "$list" \
+         -c:a flac -compression_level 5 -ar 16000 -ac 1 "${out}.flac" || { rm -rf "$work"; return 1; }
+  rm -rf "$work"
+}
+
+pod_diarize() {
+  python3 "$SD/pod_diarize.py" "$1" --out "$2"
+}
+
+make_transcript() {
+  python3 "$SD/session2txt.py" "$1" "$2" > "$3"
+}
+
+llm_call() {
+  python3 "$SD/llm.py" --pattern "$1"
+}
+
+apply_speaker_map() {
+  python3 "$SD/apply_speaker_map.py" "$1" "$2" > "$3"
+}
+
+split_speaker_srts() {
+  python3 "$SD/split_speakers_srt.py" "$1" "$2" "$3"
+}
+
+# ==================================================================
+# GPU model swapping (ensure_model)
+# ------------------------------------------------------------------
+# The 27B Ollama LLM (~26GB) and the subtitler's whisperx large-v3
+# (~10GB) do not both fit in 32GB VRAM, so the pipeline must evict one
+# before running the other. Ollama's control API (:11434) is NOT exposed
+# through the RunPod edge (only /v1/ and /subs/ are proxied), so all
+# control goes over SSH to the pod's loopback.
+# ==================================================================
+
+pod_ssh() {
+  ssh "${POD_SSH_OPTS[@]}" "$POD_HOST" "$@"
+}
+
+# ------------------------------------------------------------------
+# pod_gpu_state
+#   One round-trip snapshot of the pod's GPU residency.
+#   prints: LLM=<resident-ollama-model|->;WX=<0|1|?>;FW=<0|1|?>
+#     LLM = ollama model currently loaded ("-" none, "?" unknown)
+#     WX  = subtitler whisperx_loaded      ("?" health unreadable)
+#     FW  = subtitler faster-whisper loaded("?" health unreadable)
+#   returns 1 (loudly) if the pod/SSH is unreachable.
+# ------------------------------------------------------------------
+pod_gpu_state() {
+  local raw rc
+  raw=$(pod_ssh "curl -s --max-time 15 '$POD_OLLAMA/api/ps'; printf '\n@@@\n'; curl -s --max-time 15 '$POD_SUBS/health'; exit 0")
+  rc=$?
+  if [[ $rc -ne 0 || "$raw" != *"@@@"* ]]; then
+    echo "ensure_model: POD UNREACHABLE — 'ssh ${POD_SSH_OPTS[*]} $POD_HOST' failed (rc=$rc)" >&2
+    return 1
+  fi
+  printf '%s' "$raw" | python3 -c '
+import sys, json
+raw = sys.stdin.read()
+ps_raw, _, health_raw = raw.partition("@@@")
+llm = "-"
+try:
+    d = json.loads(ps_raw)
+    ms = d.get("models") or []
+    if ms:
+        llm = ms[0].get("name") or "-"
+except Exception:
+    llm = "?"
+wx = fw = "?"
+try:
+    h = json.loads(health_raw)
+    wx = "1" if h.get("whisperx_loaded") else "0"
+    fw = "1" if h.get("model_loaded") else "0"
+except Exception:
+    pass
+print("LLM=%s;WX=%s;FW=%s" % (llm, wx, fw))
+'
+}
+
+# ------------------------------------------------------------------
+# pod_ollama_models — resident Ollama model names, one per line.
+#   prints nothing when none are loaded; returns 1 if /api/ps is
+#   unreadable, so callers can tell "empty" apart from "unknown".
+# ------------------------------------------------------------------
+pod_ollama_models() {
+  pod_ssh "curl -s --max-time 15 '$POD_OLLAMA/api/ps'; exit 0" | python3 -c '
+import sys, json
+try:
+    d = json.loads(sys.stdin.read())
+except Exception:
+    sys.exit(1)
+for m in (d.get("models") or []):
+    n = m.get("name")
+    if n:
+        print(n)
+'
+}
+
+# ------------------------------------------------------------------
+# pod_eject_ollama — aggressively eject EVERY resident Ollama model.
+#   Each attempt runs `ollama stop` AND /api/generate keep_alive:0 for
+#   every loaded model, then re-checks /api/ps; up to 3 attempts. Last
+#   resort kills the model-runner process (Ollama reloads on demand).
+#   Returns 0 only when /api/ps is verifiably empty.
+# ------------------------------------------------------------------
+pod_eject_ollama() {
+  local attempt models rc m
+  for attempt in 1 2 3; do
+    models=$(pod_ollama_models); rc=$?
+    if [[ $rc -ne 0 ]]; then
+      echo "[$(ts)] ensure_model: /api/ps unreadable on attempt $attempt" >&2
+      sleep 2
+      continue
+    fi
+    [[ -n "$models" ]] || return 0
+    while IFS= read -r m; do
+      [[ -n "$m" ]] || continue
+      pod_ssh "ollama stop '$m' >/dev/null 2>&1; curl -s --max-time 60 '$POD_OLLAMA/api/generate' -d '{\"model\":\"$m\",\"prompt\":\"\",\"keep_alive\":0}' >/dev/null 2>&1; exit 0" || true
+    done <<< "$models"
+    sleep 2
+  done
+  echo "[$(ts)] ensure_model: Ollama still holding VRAM after 3 attempts — killing the model runner" >&2
+  pod_ssh "pkill -f llama-server >/dev/null 2>&1; pkill -f 'ollama runner' >/dev/null 2>&1; exit 0" || true
+  sleep 3
+  models=$(pod_ollama_models); rc=$?
+  [[ $rc -eq 0 && -z "$models" ]]
+}
+
+# ------------------------------------------------------------------
+# pod_restart_subtitler — hard restart of the pod subtitler over SSH.
+#   Drops whisperx from VRAM (the server no longer pre-warms it) and
+#   waits for /health to answer again.
+# ------------------------------------------------------------------
+pod_restart_subtitler() {
+  local i
+  ssh "${POD_SSH_OPTS[@]}" -n "$POD_HOST" '
+    PID=$(ss -ltnp 2>/dev/null | grep ":8001" | grep -oE "pid=[0-9]+" | head -1 | cut -d= -f2)
+    [ -n "$PID" ] && kill "$PID" 2>/dev/null
+    sleep 2
+    cd /opt/subtitler || exit 1
+    HF_TOKEN="$(cat /root/.cache/huggingface/token)" TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 setsid bash -c "/opt/subtitler/venv/bin/uvicorn server:app --host 127.0.0.1 --port 8001 --workers 1" >>/opt/subtitler/server.log 2>&1 </dev/null &
+    exit 0
+  ' >/dev/null 2>&1
+  for i in $(seq 1 20); do
+    if pod_ssh "curl -s --max-time 5 -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer $POD_TOKEN' '$POD_SUBS/health'; exit 0" | grep -q 200; then
+      return 0
+    fi
+    sleep 2
+  done
+  return 1
+}
+
+# ------------------------------------------------------------------
+# pod_free_subtitler_gpu — free whisperx (+ faster-whisper) VRAM.
+#   Preferred path: POST $POD_SUBS/unload (the subtitler as deployed has
+#   NO such endpoint — that is the REQUIRED POD-SIDE CHANGE reported).
+#   A plain subtitler restart does NOT help: its startup eagerly re-warms
+#   whisperx, so it would just re-occupy the VRAM we are freeing.
+# ------------------------------------------------------------------
+pod_free_subtitler_gpu() {
+  local code
+  code=$(pod_ssh "curl -s -o /dev/null -w '%{http_code}' --max-time 60 -X POST -H 'Authorization: Bearer $POD_TOKEN' '$POD_SUBS/unload'") || true
+  if [[ "$code" == "200" ]]; then
+    echo "[$(ts)] ensure_model: subtitler /unload OK (whisperx freed)" >&2
+    return 0
+  fi
+  echo "[$(ts)] ensure_model: subtitler has no /unload endpoint (HTTP ${code:-<none>}) — restarting it over SSH to drop whisperx" >&2
+  pod_restart_subtitler \
+    || { echo "ensure_model: could not free the subtitler's whisperx" >&2; return 1; }
+  echo "[$(ts)] ensure_model: subtitler restarted — whisperx freed" >&2
+  return 0
+}
+
+# ------------------------------------------------------------------
+# ensure_model "<model-name>"   — idempotent, safe to call repeatedly.
+#   "large-v3" (DIAR_MODEL)   -> diarization/whisperx must be usable
+#   "<LLM id>" (LLM_MODEL)    -> the Ollama LLM must be resident
+#   If the requested model is already resident, returns 0 with no swap.
+# ------------------------------------------------------------------
+ensure_model() {
+  local want="${1:-}"
+  [[ -n "$want" ]] || { echo "ensure_model: missing model name" >&2; return 2; }
+
+  local state llm wx
+  state=$(pod_gpu_state) || return 1
+  llm="${state#LLM=}"; llm="${llm%%;*}"
+  wx="${state#*WX=}";  wx="${wx%%;*}"
+
+  if [[ "$want" == "$LLM_MODEL" ]]; then
+    # ---------- make room for the Ollama LLM (on-demand swap) ----------
+    # keep_alive="0": we do NOT warm-load or pin here; the 27B loads on the
+    # first real Phase-2 llm_call. ensure_model's job is only to make sure
+    # the GPU is usable for it — and to do so ON DEMAND, never blindly:
+    #   * if the wanted LLM is ALREADY resident, use it (no eject, no swap);
+    #   * else free whatever unwanted thing is in the way (whisperx, or a
+    #     different Ollama model).
+    if [[ "$llm" == "$want" ]]; then
+      echo "[$(ts)] ensure_model: LLM '$want' already resident — use it, no swap" >&2
+      return 0
+    fi
+    if [[ "$wx" == "1" ]]; then
+      echo "[$(ts)] ensure_model: freeing subtitler GPU so the LLM has room" >&2
+      pod_free_subtitler_gpu || return 1
+    fi
+    if [[ -n "$llm" && "$llm" != "-" && "$llm" != "?" ]]; then
+      echo "[$(ts)] ensure_model: ejecting unwanted Ollama model '$llm' to make room for the LLM" >&2
+      pod_eject_ollama || true
+    fi
+    echo "[$(ts)] ensure_model: GPU ready for LLM (loads on demand; keep_alive=$LLM_KEEP_ALIVE, not pinned)" >&2
+    return 0
+  fi
+
+  if [[ "$want" == "$DIAR_MODEL" ]]; then
+    # ---------- the diarization (whisperx) model must be loadable ----------
+    if [[ "$wx" == "1" ]]; then
+      echo "[$(ts)] ensure_model: diarization model already resident — no swap" >&2
+      return 0
+    fi
+    if [[ "$wx" == "?" ]]; then
+      echo "ensure_model: subtitler /health unreadable — is uvicorn :8001 running on the pod?" >&2
+      return 1
+    fi
+    # Only eject if an Ollama LLM is actually holding VRAM. If the GPU is
+    # already clear of Ollama, there is nothing to evict — skip it.
+    if [[ -n "$llm" && "$llm" != "-" ]]; then
+      echo "[$(ts)] ensure_model: ejecting Ollama model '$llm' so diarization ('$want') can load" >&2
+      pod_eject_ollama || { echo "ensure_model: could not eject Ollama models from the GPU — refusing to start diarization (it would OOM)" >&2; return 1; }
+    else
+      echo "[$(ts)] ensure_model: no Ollama model resident — GPU already clear for diarization" >&2
+    fi
+    # whisperx lazy-loads on the next /diarize now that VRAM is free; the
+    # server retries the load on every request while _wx_model is None.
+    return 0
+  fi
+
+  echo "ensure_model: unknown model '$want' (known: DIAR_MODEL='$DIAR_MODEL', LLM_MODEL='$LLM_MODEL')" >&2
+  return 2
+}
+
+# ------------------------------------------------------------------
+# phase1_diarize <scandir> <workdir>
+# ------------------------------------------------------------------
+phase1_diarize() {
+  local scandir="$1" workdir="$2"
+  mkdir -p "$workdir"
+
+  # file/collection targets: materialise the recorded selection as a
+  # symlink stage so the UNCHANGED group_sessions.py sees exactly these
+  # files (it scans a dir; a file path would widen to its parent).
+  if [[ -s "$workdir/selection.txt" ]]; then
+    local sel
+    mkdir -p "$scandir"
+    while IFS= read -r sel; do
+      [[ -n "$sel" ]] || continue
+      ln -sf "$sel" "$scandir/$(basename "$sel")"
+    done < "$workdir/selection.txt"
+  fi
+
+  if ! group_sessions "$scandir" "$workdir/sessions.json"; then
+    echo "  no sessions matched in $scandir" >> "$LOG"
+    return 1
+  fi
+
+  local line id cliplist out njson
+  local -a clips
+
+  # Process substitution: do not lose state in a pipe subshell.
+  while IFS='|' read -r id cliplist; do
+    [[ -n "$id" ]] || continue
+    out="$workdir/$id"
+    if [[ -s "$out.json" ]]; then
+      echo "  skip $id (diarized)" >> "$LOG"
+      continue
+    fi
+    echo "  >>> $id" >> "$LOG"
+    clips=()
+    mapfile -t clips < "$cliplist"
+    if [[ ! -s "$out.flac" ]]; then
+      build_session_audio "$out" "${clips[@]}" || { echo "  audio build failed $id" >> "$LOG"; continue; }
+    fi
+    # No eject here. ensure_model already cleared the GPU once before the
+    # phase (kicking out any unwanted model on demand); do NOT eject per
+    # session.
+    if ! pod_diarize "$out.flac" "$out.json"; then
+      echo "  diarize failed $id — retrying" >> "$LOG"
+      sleep 3
+      pod_diarize "$out.flac" "$out.json" \
+        || { echo "  diarize failed $id (retry)" >> "$LOG"; continue; }
+    fi
+    rm -f "$out.flac"
+  done < <(iter_sessions "$workdir")
+
+  shopt -s nullglob
+  local -a produced=( "$workdir"/*.json )
+  shopt -u nullglob
+  njson=0
+  local f
+  for f in "${produced[@]}"; do
+    [[ "$f" == */sessions.json ]] && continue
+    njson=$((njson + 1))
+  done
+  [[ $njson -gt 0 ]] || { echo "  phase1 wrote no session json in $workdir" >> "$LOG"; return 1; }
+}
+
+# ------------------------------------------------------------------
+# report_is_stale <report.md>  — true if a session report should be
+# REGENERATED: the pipeline's own bail-out output, or a report with no
+# fact bullets at all (e.g. produced before the exhaustive-prompt fix).
+# ------------------------------------------------------------------
+report_is_stale() {
+  local f="$1"
+  [[ -s "$f" ]] || return 0
+  grep -qE '_No extractable facts\._|_Empty transcript\._' "$f" && return 0
+  ! grep -q '^- ' "$f"
+}
+
+# ------------------------------------------------------------------
+# phase2_analyze <workdir> <srtdir> <outpath>
+# ------------------------------------------------------------------
+phase2_analyze() {
+  local workdir="$1" srtdir="$2" outpath="$3"
+  [[ -d "$workdir" ]] || { echo "  no workdir $workdir" >> "$LOG"; return 1; }
+
+  local json out id size c
+  local -a jsons reports
+  shopt -s nullglob
+  jsons=( "$workdir"/*.json )
+  shopt -u nullglob
+  if [[ ${#jsons[@]} -eq 0 ]]; then
+    echo "  no session json in $workdir" >> "$LOG"
+    return 1
+  fi
+
+  for json in "${jsons[@]}"; do
+    [[ "$json" == */sessions.json ]] && continue
+    out="${json%.json}"
+    id="$(basename "$out")"
+    if [[ -s "$out.report.md" ]] && ! report_is_stale "$out.report.md"; then
+      echo "  skip $id (report exists)" >> "$LOG"
+      continue
+    fi
+    echo "  >>> $id" >> "$LOG"
+
+    make_transcript "$out.json" "$out.manifest.tsv" "$out.raw.txt" \
+      || { echo "  transcript failed $id" >> "$LOG"; continue; }
+
+    head -c 20000 "$out.raw.txt" \
+      | llm_call identify_speakers > "$out.speakermap.txt" \
+      || { echo "  speakermap failed $id" >> "$LOG"; continue; }
+    apply_speaker_map "$out.raw.txt" "$out.speakermap.txt" "$out.txt" \
+      || { echo "  speaker map apply failed $id" >> "$LOG"; continue; }
+
+    split_speaker_srts "$out.json" "$out.manifest.tsv" "$srtdir" \
+      || echo "  warn: srt split failed $id" >> "$LOG"
+
+    size=$(stat -c%s "$out.txt")
+    if (( size > CHUNK_CHARS )); then
+      split -C "$CHUNK_CHARS" -d --additional-suffix=.txt "$out.txt" "$out.chunk"
+      : > "$out.parts.md"
+      for c in "$out".chunk*.txt; do
+        llm_call interview_dossier < "$c" > "${c%.txt}.md" \
+          || { echo "  dossier chunk failed $c" >> "$LOG"; continue; }
+        cat "${c%.txt}.md" >> "$out.parts.md"
+      done
+      llm_call merge_dossiers < "$out.parts.md" > "$out.report.md" \
+        || { echo "  merge failed $id" >> "$LOG"; continue; }
+      rm -f "$out".chunk*
+    else
+      llm_call interview_dossier < "$out.txt" > "$out.report.md" \
+        || { echo "  dossier failed $id" >> "$LOG"; continue; }
+    fi
+  done
+
+  shopt -s nullglob
+  reports=( "$workdir"/*.report.md )
+  shopt -u nullglob
+  if [[ ${#reports[@]} -eq 0 ]]; then
+    echo "  no reports in $workdir" >> "$LOG"
+    return 1
+  fi
+
+  local all
+  all="$workdir/.all.md"
+  cat "${reports[@]}" > "$all"
+  llm_call subject_dossier < "$all" > "$outpath" \
+    || { echo "  subject dossier failed $outpath" >> "$LOG"; rm -f "$all"; return 1; }
+  rm -f "$all"
+}
+
+# ------------------------------------------------------------------
+# phase2_subs_only <workdir> <srtdir>  — SUBS-ONLY analysis.
+#   Splits speaker SRTs for every diarized session, using only the
+#   phase-1 artefacts (<id>.json + <id>.manifest.tsv).  Runs NO LLM
+#   calls and writes NO DOSSIER-*.md.  Returns non-zero only when no
+#   session json exists to work from.
+# ------------------------------------------------------------------
+phase2_subs_only() {
+  local workdir="$1" srtdir="$2"
+  [[ -d "$workdir" ]] || { echo "  no workdir $workdir" >> "$LOG"; return 1; }
+
+  local json out id
+  local -a jsons
+  shopt -s nullglob
+  jsons=( "$workdir"/*.json )
+  shopt -u nullglob
+  if [[ ${#jsons[@]} -eq 0 ]]; then
+    echo "  no session json in $workdir" >> "$LOG"
+    return 1
+  fi
+
+  for json in "${jsons[@]}"; do
+    [[ "$json" == */sessions.json ]] && continue
+    out="${json%.json}"
+    id="$(basename "$out")"
+    echo "  >>> $id (subs-only)" >> "$LOG"
+    split_speaker_srts "$out.json" "$out.manifest.tsv" "$srtdir" \
+      || echo "  warn: srt split failed $id" >> "$LOG"
+  done
+}
+
+# ==================================================================
+# main
+# ==================================================================
+usage() {
+  cat >&2 <<'USAGE'
+usage: dossier [-s|--subs-only] [-c|--curate] <dir|file|glob> [more targets]
+  -s, --subs-only   diarize + split speaker SRTs only; no LLM, no DOSSIER-*.md
+  -c, --curate      treat the media DIRECTLY in a directory target as ONE
+                    related collection (no subdir recursion) -> one DOSSIER-<dir>.md
+  (default)         a directory target isolates each top-level video into its
+                    own one-file dossier; each media-bearing subdir is its own unit
+USAGE
+}
+
+# --- option parsing (flags first, then targets) -------------------
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -s|--subs-only) SUBS_ONLY=1; shift ;;
+    -c|--curate)    CURATE=1;    shift ;;
+    -h|--help)      usage; exit 0 ;;
+    --)             shift; break ;;
+    -*)             echo "unknown option: $1" >&2; usage; exit 1 ;;
+    *)              break ;;
+  esac
+done
+
+[[ $# -ge 1 ]] || { usage; exit 1; }
+
+mapfile -t TARGETS < <(build_target_list "$@")
+[[ ${#TARGETS[@]} -gt 0 ]] || { echo "no target matched: $*" >&2; exit 1; }
+
+# unpack each record: kind|anchor|label|workdir|outpath|scandir
+declare -a T_ANCHOR=() T_WORKDIR=() T_OUT=() T_SCAN=() T_SRT=()
+for t in "${TARGETS[@]}"; do
+  IFS='|' read -r kind anchor label workdir outpath scandir <<< "$t"
+  T_ANCHOR+=( "$anchor" )
+  T_WORKDIR+=( "$workdir" )
+  T_OUT+=( "$outpath" )
+  T_SCAN+=( "$scandir" )
+  T_SRT+=( "$anchor" )
+done
+
+echo "[$(ts)] PHASE 1: diarization (${#TARGETS[@]} targets)" | tee -a "$LOG"
+ensure_model "$DIAR_MODEL" \
+  || { echo "[$(ts)] FATAL: could not make diarization model ('$DIAR_MODEL') resident" | tee -a "$LOG" >&2; exit 1; }
+for i in "${!TARGETS[@]}"; do
+  echo "[$(ts)]   ${T_ANCHOR[$i]} -> ${T_WORKDIR[$i]}" | tee -a "$LOG"
+  if phase1_diarize "${T_SCAN[$i]}" "${T_WORKDIR[$i]}"; then
+    echo "[$(ts)]     done" | tee -a "$LOG"
+  else
+    echo "[$(ts)]     FAILED (see $LOG)" | tee -a "$LOG"
+  fi
+done
+
+if [[ "$SUBS_ONLY" == "1" ]]; then
+  echo "[$(ts)] PHASE 2: subtitles only (no LLM / no dossier)" | tee -a "$LOG"
+  for i in "${!TARGETS[@]}"; do
+    echo "[$(ts)]   ${T_ANCHOR[$i]}" | tee -a "$LOG"
+    if phase2_subs_only "${T_WORKDIR[$i]}" "${T_SRT[$i]}"; then
+      echo "[$(ts)]     done -> SRTs in ${T_SRT[$i]}" | tee -a "$LOG"
+    else
+      echo "[$(ts)]     FAILED (see $LOG)" | tee -a "$LOG"
+    fi
+  done
+else
+  echo "[$(ts)] PHASE 2: analysis" | tee -a "$LOG"
+  ensure_model "$LLM_MODEL" \
+    || { echo "[$(ts)] FATAL: could not make LLM model resident" | tee -a "$LOG" >&2; exit 1; }
+  for i in "${!TARGETS[@]}"; do
+    echo "[$(ts)]   ${T_ANCHOR[$i]}" | tee -a "$LOG"
+    if phase2_analyze "${T_WORKDIR[$i]}" "${T_SRT[$i]}" "${T_OUT[$i]}"; then
+      echo "[$(ts)]     done -> ${T_OUT[$i]}" | tee -a "$LOG"
+    else
+      echo "[$(ts)]     FAILED (see $LOG)" | tee -a "$LOG"
+    fi
+  done
+fi
+
+echo "[$(ts)] ALL DONE" | tee -a "$LOG"

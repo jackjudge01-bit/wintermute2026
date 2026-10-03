@@ -1,0 +1,8 @@
+binaries/
+.venv/
+__pycache__/
+*.pyc
+*.log
+.env
+.dbpass
+source/es/.watermark*

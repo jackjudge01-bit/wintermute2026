@@ -1,0 +1,1211 @@
+{
+  "root": "/home/jack",
+  "excluded_names": [
+    "ComfyUI",
+    "SillyTavern",
+    "comfy-workflow-guide"
+  ],
+  "errors": [
+    {
+      "path": "/home/jack/LibreChat/data-node/diagnostic.data",
+      "error": "PermissionError"
+    },
+    {
+      "path": "/home/jack/LibreChat/data-node/journal",
+      "error": "PermissionError"
+    }
+  ],
+  "repositories": [
+    {
+      "path": "/home/jack",
+      "name": "jack",
+      "valid": false
+    },
+    {
+      "path": "/home/jack/.cache/Espressif/ComponentManager/service_d92d8f1e/espressif__cjson_1.7.19~2_e7883232/cJSON",
+      "name": "cJSON",
+      "valid": false
+    },
+    {
+      "path": "/home/jack/.cache/uv/sdists-v9",
+      "name": "sdists-v9",
+      "valid": false
+    },
+    {
+      "path": "/home/jack/.codex/.tmp/plugins",
+      "name": "plugins",
+      "valid": true,
+      "top_level": "/home/jack/.codex/.tmp/plugins",
+      "head": "5fd93af4cd0c623e020d0cc7e9ce178b4ac1f70f",
+      "branch": "master",
+      "superproject": "",
+      "branches": [
+        "master|5fd93af4cd0c623e020d0cc7e9ce178b4ac1f70f||"
+      ],
+      "remotes": {},
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "cache-or-agent-install"
+    },
+    {
+      "path": "/home/jack/.hermes/hermes-agent",
+      "name": "hermes-agent",
+      "valid": true,
+      "top_level": "/home/jack/.hermes/hermes-agent",
+      "head": "118984d7a02f8a8baec11255002cbbab7c202e06",
+      "branch": "main",
+      "superproject": "",
+      "branches": [
+        "main|118984d7a02f8a8baec11255002cbbab7c202e06|origin/main|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/NousResearch/hermes-agent.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "cache-or-agent-install"
+    },
+    {
+      "path": "/home/jack/.hermes-offsec/hermes-agent-offsec",
+      "name": "hermes-agent-offsec",
+      "valid": true,
+      "top_level": "/home/jack/.hermes-offsec/hermes-agent-offsec",
+      "head": "e32a9c8a1077eda9fb11c2be8b68d54389d92608",
+      "branch": "main",
+      "superproject": "",
+      "branches": [
+        "main|e32a9c8a1077eda9fb11c2be8b68d54389d92608|origin/main|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/EntroVyx/hermes-agent-offsec.git"
+      },
+      "tracked_changes_excluding_data": 3,
+      "status_error": false,
+      "category": "cache-or-agent-install"
+    },
+    {
+      "path": "/home/jack/.hermes-violin/hermes-agent",
+      "name": "hermes-agent",
+      "valid": true,
+      "top_level": "/home/jack/.hermes-violin/hermes-agent",
+      "head": "3b7eda08878cf520d04a6085f1a32926ea018026",
+      "branch": "main",
+      "superproject": "",
+      "branches": [
+        "main|3b7eda08878cf520d04a6085f1a32926ea018026|origin/main|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/NousResearch/hermes-agent.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "cache-or-agent-install"
+    },
+    {
+      "path": "/home/jack/Arduino/libraries/Adafruit_BusIO",
+      "name": "Adafruit_BusIO",
+      "valid": true,
+      "top_level": "/home/jack/Arduino/libraries/Adafruit_BusIO",
+      "head": "fc25cd496702d45cf63b86b3b87b870e761a126b",
+      "branch": "detached",
+      "superproject": "",
+      "branches": [],
+      "remotes": {
+        "origin": "https://github.com/adafruit/Adafruit_BusIO.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "library"
+    },
+    {
+      "path": "/home/jack/Arduino/libraries/Adafruit_MAX1704X",
+      "name": "Adafruit_MAX1704X",
+      "valid": true,
+      "top_level": "/home/jack/Arduino/libraries/Adafruit_MAX1704X",
+      "head": "afc9f58db9ab1b1a2d565f4ad031c866e2b72a25",
+      "branch": "detached",
+      "superproject": "",
+      "branches": [],
+      "remotes": {
+        "origin": "https://github.com/adafruit/Adafruit_MAX1704X.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "library"
+    },
+    {
+      "path": "/home/jack/Arduino/libraries/Adafruit_NeoPixel",
+      "name": "Adafruit_NeoPixel",
+      "valid": true,
+      "top_level": "/home/jack/Arduino/libraries/Adafruit_NeoPixel",
+      "head": "15bfa178f2c8e21f732cce7850bc03f8b056291b",
+      "branch": "detached",
+      "superproject": "",
+      "branches": [],
+      "remotes": {
+        "origin": "https://github.com/adafruit/Adafruit_NeoPixel.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "library"
+    },
+    {
+      "path": "/home/jack/Arduino/libraries/ArduinoJson",
+      "name": "ArduinoJson",
+      "valid": true,
+      "top_level": "/home/jack/Arduino/libraries/ArduinoJson",
+      "head": "ebf58320ca5bd5698a4a3b10f37a0865a11d53a3",
+      "branch": "detached",
+      "superproject": "",
+      "branches": [],
+      "remotes": {
+        "origin": "https://github.com/bblanchon/ArduinoJson.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "library"
+    },
+    {
+      "path": "/home/jack/Arduino/libraries/AsyncTCP",
+      "name": "AsyncTCP",
+      "valid": true,
+      "top_level": "/home/jack/Arduino/libraries/AsyncTCP",
+      "head": "b2e5f4f368b137442f66a9ba7242b8759e6aef59",
+      "branch": "detached",
+      "superproject": "",
+      "branches": [],
+      "remotes": {
+        "origin": "https://github.com/ESP32Async/AsyncTCP.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "library"
+    },
+    {
+      "path": "/home/jack/Arduino/libraries/ESP32Ping",
+      "name": "ESP32Ping",
+      "valid": true,
+      "top_level": "/home/jack/Arduino/libraries/ESP32Ping",
+      "head": "aadac3c08f5e6f5062faf26ae1b17e566e22728c",
+      "branch": "detached",
+      "superproject": "",
+      "branches": [],
+      "remotes": {
+        "origin": "https://github.com/marian-craciunescu/ESP32Ping.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "library"
+    },
+    {
+      "path": "/home/jack/Arduino/libraries/ESPAsyncWebServer",
+      "name": "ESPAsyncWebServer",
+      "valid": true,
+      "top_level": "/home/jack/Arduino/libraries/ESPAsyncWebServer",
+      "head": "4fc46e0c1b6ed559f7cd0c2548ed163a3e2b3412",
+      "branch": "detached",
+      "superproject": "",
+      "branches": [],
+      "remotes": {
+        "origin": "https://github.com/ESP32Async/ESPAsyncWebServer.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "library"
+    },
+    {
+      "path": "/home/jack/Arduino/libraries/EspSoftwareSerial",
+      "name": "EspSoftwareSerial",
+      "valid": true,
+      "top_level": "/home/jack/Arduino/libraries/EspSoftwareSerial",
+      "head": "9e61fa07c3a81b90fa1c2b333f963c0b70b74fe3",
+      "branch": "detached",
+      "superproject": "",
+      "branches": [],
+      "remotes": {
+        "origin": "https://github.com/plerup/espsoftwareserial.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "library"
+    },
+    {
+      "path": "/home/jack/Arduino/libraries/JPEGDecoder",
+      "name": "JPEGDecoder",
+      "valid": true,
+      "top_level": "/home/jack/Arduino/libraries/JPEGDecoder",
+      "head": "6a0912ba05532eab707bd092bd4fa43477e38f5c",
+      "branch": "detached",
+      "superproject": "",
+      "branches": [],
+      "remotes": {
+        "origin": "https://github.com/Bodmer/JPEGDecoder.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "library"
+    },
+    {
+      "path": "/home/jack/Arduino/libraries/LinkedList",
+      "name": "LinkedList",
+      "valid": true,
+      "top_level": "/home/jack/Arduino/libraries/LinkedList",
+      "head": "0439a72707924d90859ad2968a22412161783978",
+      "branch": "detached",
+      "superproject": "",
+      "branches": [],
+      "remotes": {
+        "origin": "https://github.com/ivanseidel/LinkedList.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "library"
+    },
+    {
+      "path": "/home/jack/Arduino/libraries/MicroNMEA",
+      "name": "MicroNMEA",
+      "valid": true,
+      "top_level": "/home/jack/Arduino/libraries/MicroNMEA",
+      "head": "ca30fc393cc6dd52d2afafe0733634fe07c5b954",
+      "branch": "detached",
+      "superproject": "",
+      "branches": [],
+      "remotes": {
+        "origin": "https://github.com/stevemarple/MicroNMEA.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "library"
+    },
+    {
+      "path": "/home/jack/Arduino/libraries/NimBLE-Arduino",
+      "name": "NimBLE-Arduino",
+      "valid": true,
+      "top_level": "/home/jack/Arduino/libraries/NimBLE-Arduino",
+      "head": "4a7529eef96bf0f2ff5cb9362304db228e6b6538",
+      "branch": "detached",
+      "superproject": "",
+      "branches": [],
+      "remotes": {
+        "origin": "https://github.com/h2zero/NimBLE-Arduino.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "library"
+    },
+    {
+      "path": "/home/jack/Arduino/libraries/TFT_eSPI",
+      "name": "TFT_eSPI",
+      "valid": true,
+      "top_level": "/home/jack/Arduino/libraries/TFT_eSPI",
+      "head": "ce3985f93f9dc81cadd5ed2442a5d0bd6c171dc9",
+      "branch": "detached",
+      "superproject": "",
+      "branches": [],
+      "remotes": {
+        "origin": "https://github.com/Bodmer/TFT_eSPI.git"
+      },
+      "tracked_changes_excluding_data": 2,
+      "status_error": false,
+      "category": "library"
+    },
+    {
+      "path": "/home/jack/Arduino/libraries/XPT2046_Touchscreen",
+      "name": "XPT2046_Touchscreen",
+      "valid": true,
+      "top_level": "/home/jack/Arduino/libraries/XPT2046_Touchscreen",
+      "head": "d57f64c8b5f2bc5b8d10d121550806eeff7b06d9",
+      "branch": "detached",
+      "superproject": "",
+      "branches": [],
+      "remotes": {
+        "origin": "https://github.com/PaulStoffregen/XPT2046_Touchscreen.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "library"
+    },
+    {
+      "path": "/home/jack/Arduino/libraries/lv_arduino",
+      "name": "lv_arduino",
+      "valid": true,
+      "top_level": "/home/jack/Arduino/libraries/lv_arduino",
+      "head": "8651c35e977bddfd25bf9ef59a041f6ab243c7f2",
+      "branch": "detached",
+      "superproject": "",
+      "branches": [],
+      "remotes": {
+        "origin": "https://github.com/lvgl/lv_arduino.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "library"
+    },
+    {
+      "path": "/home/jack/LibreChat",
+      "name": "LibreChat",
+      "valid": true,
+      "top_level": "/home/jack/LibreChat",
+      "head": "cd63070d4def2cfe6b95e548c554bacb6e874c01",
+      "branch": "main",
+      "superproject": "",
+      "branches": [
+        "main|cd63070d4def2cfe6b95e548c554bacb6e874c01|origin/main|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/danny-avila/LibreChat.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "project-or-tool"
+    },
+    {
+      "path": "/home/jack/central",
+      "name": "central",
+      "valid": true,
+      "top_level": "/home/jack/central",
+      "head": "c16caa66de37b684df94a0822e09f95f0f48e84d",
+      "branch": "master",
+      "superproject": "",
+      "branches": [
+        "master|c16caa66de37b684df94a0822e09f95f0f48e84d||"
+      ],
+      "remotes": {},
+      "tracked_changes_excluding_data": 4,
+      "status_error": false,
+      "category": "project-or-tool"
+    },
+    {
+      "path": "/home/jack/data/rf/portapack-mayhem",
+      "name": "portapack-mayhem",
+      "valid": true,
+      "top_level": "/home/jack/data/rf/portapack-mayhem",
+      "head": "5e1bb0f675a3b2237cc00ae0535adf5dab92ba4b",
+      "branch": "next",
+      "superproject": "",
+      "branches": [
+        "next|5e1bb0f675a3b2237cc00ae0535adf5dab92ba4b|origin/next|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/eried/portapack-mayhem.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "project-or-tool"
+    },
+    {
+      "path": "/home/jack/data/web/forum-dl",
+      "name": "forum-dl",
+      "valid": true,
+      "top_level": "/home/jack/data/web/forum-dl",
+      "head": "f2168a89fc2a8b713626700d1e638016ff67623d",
+      "branch": "develop",
+      "superproject": "",
+      "branches": [
+        "develop|f2168a89fc2a8b713626700d1e638016ff67623d|origin/develop|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/mikwielgus/forum-dl"
+      },
+      "tracked_changes_excluding_data": 1,
+      "status_error": false,
+      "category": "project-or-tool"
+    },
+    {
+      "path": "/home/jack/devicedb",
+      "name": "devicedb",
+      "valid": true,
+      "top_level": "/home/jack/devicedb",
+      "head": "eeec4fdf79866499cb4c03a27e2eea7c0150e0a8",
+      "branch": "master",
+      "superproject": "",
+      "branches": [
+        "master|eeec4fdf79866499cb4c03a27e2eea7c0150e0a8||"
+      ],
+      "remotes": {},
+      "tracked_changes_excluding_data": 2,
+      "status_error": false,
+      "category": "project-or-tool"
+    },
+    {
+      "path": "/home/jack/extundelete-ng",
+      "name": "extundelete-ng",
+      "valid": true,
+      "top_level": "/home/jack/extundelete-ng",
+      "head": "14afa50f1e2ca4da0407f463ffe3e7892547e860",
+      "branch": "master",
+      "superproject": "",
+      "branches": [
+        "master|14afa50f1e2ca4da0407f463ffe3e7892547e860|origin/master|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/Tomasz-Malewski/extundelete-ng.git"
+      },
+      "tracked_changes_excluding_data": 6,
+      "status_error": false,
+      "category": "project-or-tool"
+    },
+    {
+      "path": "/home/jack/hacktv",
+      "name": "hacktv",
+      "valid": true,
+      "top_level": "/home/jack/hacktv",
+      "head": "80d98eabdc70f046b7d2d12b2473b56113648f83",
+      "branch": "master",
+      "superproject": "",
+      "branches": [
+        "master|80d98eabdc70f046b7d2d12b2473b56113648f83|origin/master|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/fsphil/hacktv.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "project-or-tool"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf",
+      "name": "esp-idf",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf",
+      "head": "fff9895c82d744c7237be8847347bdd1b07c6643",
+      "branch": "detached",
+      "superproject": "",
+      "branches": [],
+      "remotes": {
+        "origin": "https://github.com/espressif/esp-idf.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "project-or-tool"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/bootloader/subproject/components/micro-ecc/micro-ecc",
+      "name": "micro-ecc",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/bootloader/subproject/components/micro-ecc/micro-ecc",
+      "head": "24c60e243580c7868f4334a1ba3123481fe1aa48",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "master|541b3a78026420a3e369c4c9281c396b5e531113|origin/master|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/kmackay/micro-ecc.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/bt/controller/lib_esp32",
+      "name": "lib_esp32",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/bt/controller/lib_esp32",
+      "head": "98c6de2d5411a7297dbba00387dfca2bcc44fd18",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "master|e4281c149690558467f75137d64bd5334076e7e1|origin/master|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/espressif/esp32-bt-lib.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/bt/controller/lib_esp32c2/esp32c2-bt-lib",
+      "name": "esp32c2-bt-lib",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/bt/controller/lib_esp32c2/esp32c2-bt-lib",
+      "head": "6a5c0b8bfca1a2e984e89431b8ebf9b521dad5ea",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "main|6a5c0b8bfca1a2e984e89431b8ebf9b521dad5ea|origin/main|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/espressif/esp32c2-bt-lib.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/bt/controller/lib_esp32c3_family",
+      "name": "lib_esp32c3_family",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/bt/controller/lib_esp32c3_family",
+      "head": "0a08c4b32f3666003080b662a1a61794da24ff0f",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "master|0a08c4b32f3666003080b662a1a61794da24ff0f|origin/master|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/espressif/esp32c3-bt-lib.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/bt/controller/lib_esp32c5/esp32c5-bt-lib",
+      "name": "esp32c5-bt-lib",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/bt/controller/lib_esp32c5/esp32c5-bt-lib",
+      "head": "ac7885ea2fc76e56a814d10120812ccacf101f0b",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "main|0b5cb2d7cfb4078e951da36a695bc4fb37e52391|origin/main|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/espressif/esp32c5-bt-lib.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/bt/controller/lib_esp32c6/esp32c6-bt-lib",
+      "name": "esp32c6-bt-lib",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/bt/controller/lib_esp32c6/esp32c6-bt-lib",
+      "head": "eee922eaa95770d567f0939cc3d56c712a6ecf65",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "main|a00f2d0a19c54b9ca31358754fbb8b9a08cbb92c|origin/main|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/espressif/esp32c6-bt-lib.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/bt/controller/lib_esp32h2/esp32h2-bt-lib",
+      "name": "esp32h2-bt-lib",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/bt/controller/lib_esp32h2/esp32h2-bt-lib",
+      "head": "e0bb64a28b90247a349fbfc03a204df9194e40a1",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "master|71685bf7530058c468ec9e28b2eebbe71df88741|origin/master|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/espressif/esp32h2-bt-lib.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/bt/controller/lib_esp32h4/esp32h4-bt-lib",
+      "name": "esp32h4-bt-lib",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/bt/controller/lib_esp32h4/esp32h4-bt-lib",
+      "head": "f4ce5d581a264fb5bf4c1b6ed473c45ad91f9db7",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "main|5864c2e027e6a1d90e47517185907fffac7cba65|origin/main|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/espressif/esp32h4-bt-lib.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/bt/controller/lib_esp32s31/esp32s31-bt-lib",
+      "name": "esp32s31-bt-lib",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/bt/controller/lib_esp32s31/esp32s31-bt-lib",
+      "head": "7f20740dd66ee774ffce5db0b55507892551aa31",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "main|58c8bdeabcd8d4a926043eed381cc1965c54ef22|origin/main|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/espressif/esp32s31-bt-lib.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/bt/esp_ble_audio/lib/lib",
+      "name": "lib",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/bt/esp_ble_audio/lib/lib",
+      "head": "8af29109827eb9e3bc636b2a1ae6596fdfacaf4a",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "main|2480ba6a30beba46a7b18fc1fd061e81dae03b2a|origin/main|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/espressif/esp-ble-audio-lib.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/bt/esp_ble_mesh/lib/lib",
+      "name": "lib",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/bt/esp_ble_mesh/lib/lib",
+      "head": "f6c62bfa32759da7c44459bd6b40079cce93c94b",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "main|8b693178d76ec2578abf46aec53c2fb895b63df7|origin/main|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/espressif/esp-ble-mesh-lib.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/bt/host/nimble/nimble",
+      "name": "nimble",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/bt/host/nimble/nimble",
+      "head": "139cada0ae932957fa06ba37d17e3c9c2c95c773",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "nimble-1.9.0-idf|973e7d4279dc153452c52dc4d1da957c1ac7898e|origin/nimble-1.9.0-idf|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/espressif/esp-nimble.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/cmock/CMock",
+      "name": "CMock",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/cmock/CMock",
+      "head": "eeecc49ce8af123cf8ad40efdb9673e37b56230f",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "master|f2a70b41bb06c63f8957444ab8c3e32f89f8099e|origin/master|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/ThrowTheSwitch/CMock.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/cmock/CMock/vendor/c_exception",
+      "name": "c_exception",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/cmock/CMock/vendor/c_exception",
+      "head": "71b47be7c950f1bf5f7e5303779fa99a16224bb6",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf/components/cmock/CMock",
+      "branches": [
+        "master|923835236bd235b62f56bd5fe1b4c185c80325da|origin/master|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/throwtheswitch/cexception.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/cmock/CMock/vendor/unity",
+      "name": "unity",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/cmock/CMock/vendor/unity",
+      "head": "cf949f45ca6d172a177b00da21310607b97bc7a7",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf/components/cmock/CMock",
+      "branches": [
+        "master|2b80d1a357271b20f15c9f2573ddab164a626132|origin/master|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/throwtheswitch/unity.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/esp_coex/lib",
+      "name": "lib",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/esp_coex/lib",
+      "head": "ddc56fa524a38df3098d2f36475fbe3eefe9b4f4",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "main|c758e7b56e0fa22177a0539796e1df59978dc322|origin/main|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/espressif/esp-coex-lib.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/esp_phy/lib",
+      "name": "lib",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/esp_phy/lib",
+      "head": "5695f4f38108658bc4a33e4712c1ebcb34911434",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "master|b88e4b76e090ae59c51cb00b916d38def895b396|origin/master|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/espressif/esp-phy-lib.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/esp_wifi/lib",
+      "name": "lib",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/esp_wifi/lib",
+      "head": "7cd4d7b2b4acc38aead43b029ac9409c3eba9c54",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "master|029850a040a2e47c5ba7fae2e7fc4ae6c9438a0a|origin/master|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/espressif/esp32-wifi-lib.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/heap/tlsf",
+      "name": "tlsf",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/heap/tlsf",
+      "head": "2867f6883a12920b1969ff9624c0ab0e4185c2ce",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "idf|19d937a530d60c605078402a318501a411904741|origin/idf|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/espressif/tlsf.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/lwip/lwip",
+      "name": "lwip",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/lwip/lwip",
+      "head": "c6f2f878e7b0f86033214b85547d579be43351e3",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "2.2.0-esp|fd0763051c887dc3652dd0da067f1e4473a3e851|origin/2.2.0-esp|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/espressif/esp-lwip.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/mbedtls/mbedtls",
+      "name": "mbedtls",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/mbedtls/mbedtls",
+      "head": "a2b32072ea898afc1ed5b6caf6931e36028c91d6",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "mbedtls-4.1.1-idf|f5c91881be98b4da0bf57c217bf45b668fb84f9f|origin/mbedtls-4.1.1-idf|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/espressif/mbedtls.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/openthread/lib",
+      "name": "lib",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/openthread/lib",
+      "head": "4dd715391cfb2cf4d06825a17294514024e4dc12",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "master|8028089c59d5a7a29e6dc880a12f7074415eb202|origin/master|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/espressif/esp-thread-lib.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/openthread/openthread",
+      "name": "openthread",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/openthread/openthread",
+      "head": "b678a4f63b6f9397d1a0fa8f31e5b8e0271a4d00",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "main|22cc9c363224b0fa6fe4dcc9befe732aacae27d0|origin/main|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/espressif/openthread.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/openthread/openthread/third_party/mbedtls/repo",
+      "name": "repo",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/openthread/openthread/third_party/mbedtls/repo",
+      "head": "e185d7fd85499c8ce5ca2a54f5cf8fe7dbe3f8df",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf/components/openthread/openthread",
+      "branches": [
+        "development|3361ae00b4d90cbee7553fb8cb402dde5ea7f0d9|origin/development|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/Mbed-TLS/mbedtls.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/openthread/openthread/third_party/mbedtls/repo/framework",
+      "name": "framework",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/openthread/openthread/third_party/mbedtls/repo/framework",
+      "head": "457996474728cb8e968ed21953b72f74d2f536b2",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf/components/openthread/openthread/third_party/mbedtls/repo",
+      "branches": [
+        "main|b57dfa0abe7987749ba582a0cf577dd9352fc847|origin/main|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/Mbed-TLS/mbedtls-framework"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/protobuf-c/protobuf-c",
+      "name": "protobuf-c",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/protobuf-c/protobuf-c",
+      "head": "abc67a11c6db271bedbb9f58be85d6f4e2ea8389",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "master|4719fdd7760624388c2c5b9d6759eb6a47490626|origin/master|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/protobuf-c/protobuf-c.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/spiffs/spiffs",
+      "name": "spiffs",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/spiffs/spiffs",
+      "head": "ad902cadceb39d0825a97e25ecb5867641f606ba",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "master|3a4cf8ba5ed241867fdaeb6291bef17d2960d689|origin/master|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/pellepl/spiffs.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/esp-idf/components/unity/unity",
+      "name": "unity",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/esp-idf/components/unity/unity",
+      "head": "bf560290f6020737eafaa8b5cbd2177c3956c03f",
+      "branch": "detached",
+      "superproject": "/home/jack/mcp-kit/esp-idf",
+      "branches": [
+        "master|2b80d1a357271b20f15c9f2573ddab164a626132|origin/master|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/ThrowTheSwitch/Unity.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "dependency"
+    },
+    {
+      "path": "/home/jack/mcp-kit/marauder_wiki",
+      "name": "marauder_wiki",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/marauder_wiki",
+      "head": "28faab85bfb37e72f61e055e3afcbda46c420039",
+      "branch": "master",
+      "superproject": "",
+      "branches": [
+        "master|28faab85bfb37e72f61e055e3afcbda46c420039|origin/master|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/justcallmekoko/ESP32Marauder.wiki.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "project-or-tool"
+    },
+    {
+      "path": "/home/jack/mcp-kit/servers/web-search-mcp",
+      "name": "web-search-mcp",
+      "valid": true,
+      "top_level": "/home/jack/mcp-kit/servers/web-search-mcp",
+      "head": "eeb03f88525cbf74c4019e59a3fea45a537a760b",
+      "branch": "main",
+      "superproject": "",
+      "branches": [
+        "main|eeb03f88525cbf74c4019e59a3fea45a537a760b|origin/main|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/mrkrsl/web-search-mcp.git"
+      },
+      "tracked_changes_excluding_data": 1,
+      "status_error": false,
+      "category": "project-or-tool"
+    },
+    {
+      "path": "/home/jack/projects/wintermute2026",
+      "name": "wintermute2026",
+      "valid": true,
+      "top_level": "/home/jack/projects/wintermute2026",
+      "head": "49494eb8de65107edcb62679908377109e19ad56",
+      "branch": "workspace",
+      "superproject": "",
+      "branches": [
+        "archive/central|c16caa66de37b684df94a0822e09f95f0f48e84d||",
+        "archive/devicedb|eeec4fdf79866499cb4c03a27e2eea7c0150e0a8||",
+        "archive/phone-node|7c475582d232961904a1b50aff90089ce89e61a5||",
+        "main|49494eb8de65107edcb62679908377109e19ad56|origin/main|[ahead 14]",
+        "workspace|49494eb8de65107edcb62679908377109e19ad56||"
+      ],
+      "remotes": {
+        "origin": "https://github.com/jackjudge01-bit/wintermute2026"
+      },
+      "tracked_changes_excluding_data": 132,
+      "status_error": false,
+      "category": "project-or-tool"
+    },
+    {
+      "path": "/home/jack/projects2/LLM_Kali_Engine",
+      "name": "LLM_Kali_Engine",
+      "valid": true,
+      "top_level": "/home/jack/projects2/LLM_Kali_Engine",
+      "head": "ba144806fb7e19cade7b1c7d0b7d5cc1668921f4",
+      "branch": "main",
+      "superproject": "",
+      "branches": [
+        "main|ba144806fb7e19cade7b1c7d0b7d5cc1668921f4|origin/main|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/darshanjogi/LLM_Kali_Engine"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "project-or-tool"
+    },
+    {
+      "path": "/home/jack/projects2/LLM_Kali_Engine/LLM_Kali_Engine",
+      "name": "LLM_Kali_Engine",
+      "valid": true,
+      "top_level": "/home/jack/projects2/LLM_Kali_Engine/LLM_Kali_Engine",
+      "head": "ba144806fb7e19cade7b1c7d0b7d5cc1668921f4",
+      "branch": "main",
+      "superproject": "",
+      "branches": [
+        "main|ba144806fb7e19cade7b1c7d0b7d5cc1668921f4|origin/main|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/darshanjogi/LLM_Kali_Engine"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "project-or-tool"
+    },
+    {
+      "path": "/home/jack/projects2/LLM_Kali_Engine/LLM_Kali_Engine/LLM_Kali_Engine",
+      "name": "LLM_Kali_Engine",
+      "valid": true,
+      "top_level": "/home/jack/projects2/LLM_Kali_Engine/LLM_Kali_Engine/LLM_Kali_Engine",
+      "head": "ba144806fb7e19cade7b1c7d0b7d5cc1668921f4",
+      "branch": "main",
+      "superproject": "",
+      "branches": [
+        "main|ba144806fb7e19cade7b1c7d0b7d5cc1668921f4|origin/main|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/darshanjogi/LLM_Kali_Engine"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "project-or-tool"
+    },
+    {
+      "path": "/home/jack/projects2/cybermes",
+      "name": "cybermes",
+      "valid": true,
+      "top_level": "/home/jack/projects2/cybermes",
+      "head": "961a0dd3d2d2f66a07a416ade3b1d4473b64802e",
+      "branch": "main",
+      "superproject": "",
+      "branches": [
+        "main|961a0dd3d2d2f66a07a416ade3b1d4473b64802e|origin/main|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/Zyrexnn/Cybermes.git"
+      },
+      "tracked_changes_excluding_data": 333,
+      "status_error": false,
+      "category": "project-or-tool"
+    },
+    {
+      "path": "/home/jack/projects2/ghostesp-virtual-sd",
+      "name": "ghostesp-virtual-sd",
+      "valid": true,
+      "top_level": "/home/jack/projects2/ghostesp-virtual-sd",
+      "head": "ca5f87820c6eccf505eac0e66bd71917db771271",
+      "branch": "Development-deki",
+      "superproject": "",
+      "branches": [
+        "Development-deki|ca5f87820c6eccf505eac0e66bd71917db771271|origin/Development-deki|[ahead 6]",
+        "feat/virtual-sd-generic-esp32s3|d6303ca8ad31244a9d05dc25f9eb6b7e14277fc9|fork/feat/virtual-sd-generic-esp32s3|"
+      ],
+      "remotes": {
+        "fork": "https://github.com/jackjudge01-bit/GhostESP.git",
+        "origin": "https://github.com/GhostESP-Revival/GhostESP.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "project-or-tool"
+    },
+    {
+      "path": "/home/jack/projects2/ghostesp-virtual-sd/managed_components/espressif__cjson/cJSON",
+      "name": "cJSON",
+      "valid": false
+    },
+    {
+      "path": "/home/jack/projects2/private-gpt",
+      "name": "private-gpt",
+      "valid": true,
+      "top_level": "/home/jack/projects2/private-gpt",
+      "head": "01ac43d72bc4c0b7565994197fe23476539059a7",
+      "branch": "main",
+      "superproject": "",
+      "branches": [
+        "main|01ac43d72bc4c0b7565994197fe23476539059a7|origin/main|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/zylon-ai/private-gpt.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "project-or-tool"
+    },
+    {
+      "path": "/home/jack/src/KaliGPT",
+      "name": "KaliGPT",
+      "valid": true,
+      "top_level": "/home/jack/src/KaliGPT",
+      "head": "f8b40a247d3778988bb38ab980b0b46e6418c404",
+      "branch": "hackerx",
+      "superproject": "",
+      "branches": [
+        "hackerx|f8b40a247d3778988bb38ab980b0b46e6418c404|origin/hackerx|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/SudoHopeX/KaliGPT.git"
+      },
+      "tracked_changes_excluding_data": 2,
+      "status_error": false,
+      "category": "project-or-tool"
+    },
+    {
+      "path": "/home/jack/src/OpenSearchAPI",
+      "name": "OpenSearchAPI",
+      "valid": true,
+      "top_level": "/home/jack/src/OpenSearchAPI",
+      "head": "02108abaa73f991b48bfd39daddd8af5838eae70",
+      "branch": "main",
+      "superproject": "",
+      "branches": [
+        "main|02108abaa73f991b48bfd39daddd8af5838eae70|origin/main|"
+      ],
+      "remotes": {
+        "origin": "https://github.com/SudoHopeX/OpenSearchAPI.git"
+      },
+      "tracked_changes_excluding_data": 0,
+      "status_error": false,
+      "category": "project-or-tool"
+    },
+    {
+      "path": "/home/jack/vesper-archive-2026-09-16/workspace",
+      "name": "workspace",
+      "valid": true,
+      "top_level": "/home/jack/vesper-archive-2026-09-16/workspace",
+      "head": "HEAD",
+      "branch": "master",
+      "superproject": "",
+      "branches": [],
+      "remotes": {},
+      "tracked_changes_excluding_data": 1,
+      "status_error": false,
+      "category": "project-or-tool"
+    }
+  ],
+  "note": "Local metadata only. Ahead/behind uses existing remote refs, not a network freshness check. Data and ignored/untracked files are not inspected or counted as changes. Captured before the consolidation commit; workspace changes shown are the pending relocation."
+}

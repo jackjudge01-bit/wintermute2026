@@ -1,0 +1,13 @@
+{
+  "elasticsearch_url": "http://127.0.0.1:9200",
+  "index_prefix": "sift",
+  "model_url": "http://127.0.0.1:11434/v1/chat/completions",
+  "model": "SET_YOUR_INSTALLED_MODEL_NAME",
+  "window_chars": 18000,
+  "overlap_chars": 2000,
+  "max_output_tokens": 8192,
+  "request_timeout": 300,
+  "port": 8091,
+  "model_backend": "ollama",
+  "context_tokens": 16384
+}

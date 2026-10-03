@@ -1,0 +1,152 @@
+[
+  {
+    "source": "/home/jack/central/admin.sh",
+    "destination": "source/admin.sh",
+    "sha256": "c941837816d1ac7f3c2277703e4bb3c950aa0344b0f1fbda080b4a53e0392b12",
+    "kind": "code-copy"
+  },
+  {
+    "source": "/home/jack/central/deploy.sh",
+    "destination": "source/deploy.sh",
+    "sha256": "c3e001c2ef51dc321c5fbecc3ac13acf211f5a4549bf1c358807c282043fb5b5",
+    "kind": "code-copy"
+  },
+  {
+    "source": "/home/jack/central/es/models-template.json",
+    "destination": "source/es/models-template.json",
+    "sha256": "1b550e2be05304350975c4cc2cea4d5c801413a00699aa416d5deb4af30e6371",
+    "kind": "code-copy"
+  },
+  {
+    "source": "/home/jack/central/es/observations-template.json",
+    "destination": "source/es/observations-template.json",
+    "sha256": "cf9849d408f601569dae171443a6e940f1f34029d1e6a19eb2f853bb26b31174",
+    "kind": "code-copy"
+  },
+  {
+    "source": "/home/jack/central/es/project.py",
+    "destination": "source/es/project.py",
+    "sha256": "b4c566a5b07496759f5551fe4b81211c8a6f074979c6fefaab3daa48d68b311b",
+    "kind": "code-copy"
+  },
+  {
+    "source": "/home/jack/central/es/rf-template.json",
+    "destination": "source/es/rf-template.json",
+    "sha256": "14b5d726e06c7ba0dadcbad7e61149bf79a1b6a886bfd9609308f0d30d60df2b",
+    "kind": "code-copy"
+  },
+  {
+    "source": "/home/jack/central/es/setup-rf.py",
+    "destination": "source/es/setup-rf.py",
+    "sha256": "dd6e37af78db368b804b57c0953cceed680fe6c65b4b052e51a8bb60ef6df034",
+    "kind": "code-copy"
+  },
+  {
+    "source": "/home/jack/central/es/setup-rf.sh",
+    "destination": "source/es/setup-rf.sh",
+    "sha256": "8a1246b3e400a3b5a6e7aaaaa8794de296ed76fd6c0b80626f758200061de2fb",
+    "kind": "code-copy"
+  },
+  {
+    "source": "/home/jack/central/es/setup.sh",
+    "destination": "source/es/setup.sh",
+    "sha256": "8b05fb20047544e12a9a8235ce81822042dfea63ee39f0d7e00303a58e9f7d96",
+    "kind": "code-copy"
+  },
+  {
+    "source": "/home/jack/central/project_cron.sh",
+    "destination": "source/project_cron.sh",
+    "sha256": "96821819e228e265429d1b934c48315256af27c9ff0cdb68ab07b4a280fd3351",
+    "kind": "code-copy"
+  },
+  {
+    "source": "/home/jack/central/report_build.py",
+    "destination": "source/report_build.py",
+    "sha256": "e01ef34770e556374379c5085a0ed16fd194e674c98640fd202b6763501a9eef",
+    "kind": "code-copy"
+  },
+  {
+    "source": "/home/jack/central/requirements.txt",
+    "destination": "source/requirements.txt",
+    "sha256": "ea92b9106dee54d88e944f1c85929f9f9927884a10a28fb973ab0d46311e2869",
+    "kind": "code-copy"
+  },
+  {
+    "source": "/home/jack/central/schema.sql",
+    "destination": "source/schema.sql",
+    "sha256": "10b1d4748a83ee1ada0b9f1f26393b0626494fb305ae590fd7b23d8e812ccc60",
+    "kind": "code-copy"
+  },
+  {
+    "source": "/home/jack/central/server.py",
+    "destination": "source/server.py",
+    "sha256": "05523084a8fbf3583b9e8a240b1d997cf9b8e6ae18b58e74665a1643b2fcf06e",
+    "kind": "code-copy"
+  },
+  {
+    "source": "/home/jack/central/test_client.py",
+    "destination": "source/test_client.py",
+    "sha256": "08ec6f5b21869a41a4cc18e7a8784b38ee50349c0d75ab6283539f44c3b39ee4",
+    "kind": "code-copy"
+  },
+  {
+    "source": "/home/jack/.hermes/skills/productivity/pdf/scripts/pdf_create.py",
+    "destination": "source/reporting/pdf_create.py",
+    "sha256": "2a7a7c06c608e82cc11684bb67ff9cdb3bf8cbe6df38c6f4b1096dd2686f993c",
+    "kind": "dependency-copy"
+  },
+  {
+    "source": "/home/jack/devicedb/CHECKPOINT.md",
+    "destination": "docs/references/devicedb/CHECKPOINT.md",
+    "sha256": "843759325ae2d9d8c785c32602bad6d937c173023241e963a5454c6f5436715a",
+    "kind": "reference-copy"
+  },
+  {
+    "source": "/home/jack/devicedb/NOTES.md",
+    "destination": "docs/references/devicedb/NOTES.md",
+    "sha256": "7a6c38e7ae9edd288a53f6dacab012a6c61b69ac1a75f77c329faabb9567e559",
+    "kind": "reference-copy"
+  },
+  {
+    "source": "/home/jack/devicedb/README.md",
+    "destination": "docs/references/devicedb/README.md",
+    "sha256": "209ebd54c42172ece41daeff7cf19db39e9aa76129d90c84b56318093b1a31c1",
+    "kind": "reference-copy"
+  },
+  {
+    "source": "/home/jack/devicedb/docs/es-vs-sqlite-feasibility-2026-09-25.md",
+    "destination": "docs/references/devicedb/docs/es-vs-sqlite-feasibility-2026-09-25.md",
+    "sha256": "a31772ba0790a31125ed9dc23b8fd1fb67d1345b9c6ad34eb0cced83a9601c83",
+    "kind": "reference-copy"
+  },
+  {
+    "source": "/home/jack/central/ADMIN.md",
+    "destination": "docs/ADMIN.md",
+    "sha256": "60fa0d658f2c8554476169d116e84dba4fc7e739f7d55c602d816c746f349164",
+    "kind": "moved-document-with-compatibility-symlink"
+  },
+  {
+    "source": "/home/jack/central/NOTES.md",
+    "destination": "docs/NOTES.md",
+    "sha256": "d8ee88d80b5b27cea7631158b79afe9a97d845488bf8d8cbbf3061ff78e1321f",
+    "kind": "moved-document-with-compatibility-symlink"
+  },
+  {
+    "source": "/home/jack/central/DESIGN.md",
+    "destination": "docs/DESIGN.md",
+    "sha256": "1893b7337519889c717081130b414147469a349be8847eeacc20aee5a1e19980",
+    "kind": "moved-document-with-compatibility-symlink"
+  },
+  {
+    "source": "/home/jack/central/device-tracker-report-2026-09-17.pdf",
+    "destination": "docs/reports/device-tracker-report-2026-09-17.pdf",
+    "sha256": "7702df260277830493f8a12d207444da0e5a6e6607102b1c573ae4225d1ca519",
+    "kind": "moved-document-with-compatibility-symlink"
+  },
+  {
+    "source": "/home/jack/projects2/central/README.md",
+    "destination": "docs/OLD-WORKSPACE-README.md",
+    "sha256": "f63b9547893e9a770fd157ec98c56976e03427246d61dd93b5c152c64263ee6e",
+    "kind": "moved-document-with-redirect"
+  }
+]

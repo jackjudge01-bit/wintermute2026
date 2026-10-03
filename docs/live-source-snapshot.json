@@ -1,0 +1,194 @@
+[
+  {
+    "source": "/home/jack/performer-db/crawler/fetch_thread.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/performer-db/pipeline/crawler/fetch_thread.py",
+    "state": "identical",
+    "sha256": "bcb5d57b224393519064a47bad28d87d3127f852b6973aa9485f6ba87402f255"
+  },
+  {
+    "source": "/home/jack/performer-db/db/merge_thread.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/performer-db/pipeline/db/merge_thread.py",
+    "state": "identical",
+    "sha256": "e41ce8fc955df3125730ef7e95e7c761076a3f6c44f3e0e2ebfbee308724248a"
+  },
+  {
+    "source": "/home/jack/performer-db/db/store.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/performer-db/pipeline/db/store.py",
+    "state": "identical",
+    "sha256": "0ada155a8b8108b808dc95f006457babd991f3b924c40bdff300a73af0034fa0"
+  },
+  {
+    "source": "/home/jack/performer-db/extractor/extract_facts.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/performer-db/pipeline/extractor/extract_facts.py",
+    "state": "identical",
+    "sha256": "6f80468482dad14238f1797afe73e82171784fec8fa943f0dfe186b5fb2dc7ab"
+  },
+  {
+    "source": "/home/jack/performer-db/extractor/resolve.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/performer-db/pipeline/extractor/resolve.py",
+    "state": "identical",
+    "sha256": "45cc257a9422fee692a048bfb14968fa3a1c1aa1d07b2e566e1eeeed1e195170"
+  },
+  {
+    "source": "/home/jack/performer-db/parser/parse_posts.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/performer-db/pipeline/parser/parse_posts.py",
+    "state": "identical",
+    "sha256": "d09295553fedc019abed3b90d2253ed8a3b43b7edd5aa4a00eb445b144509170"
+  },
+  {
+    "source": "/home/jack/performer-db/webui/app.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/performer-db/pipeline/webui/app.py",
+    "state": "identical",
+    "sha256": "c0ef9c0f031a14fd2dfddd8061b8ec9ea56e01f1d760f8dd21543e2232111ce6"
+  },
+  {
+    "source": "/home/jack/performer-db/webui/cleanup_noise.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/performer-db/pipeline/webui/cleanup_noise.py",
+    "state": "identical",
+    "sha256": "f62183f22d84c8fcc7513babbb5cfc156bb3dbd167aa1cd9bb7239f74515b650"
+  },
+  {
+    "source": "/home/jack/subtitler/pod_server.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/performer-db/subtitler/pod_server.py",
+    "state": "identical",
+    "sha256": "6210d069539041d5774a793c2f7949935d215edc343f6d0cf3775c4f64d1bae6"
+  },
+  {
+    "source": "/home/jack/subtitler/submit.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/performer-db/subtitler/submit.py",
+    "state": "identical",
+    "sha256": "343062dc10a1d758fb5a9eff63afa93a78d5bdd94b5bbff4954865f82a72e86c"
+  },
+  {
+    "source": "/home/jack/subtitler/subs.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/performer-db/subtitler/subs.py",
+    "state": "identical",
+    "sha256": "9ad6a53b170e1214e3008a265d59e3f818715bd6882961afb14d5abc033364bd"
+  },
+  {
+    "source": "/home/jack/srt-dossier/README.md",
+    "destination": "/home/jack/projects/wintermute2026/apps/performer-db/srt-dossier/README.md",
+    "state": "identical",
+    "sha256": "217cf040668ca035ae9f7fbd7103a5cd165598d56025245099539844c4d4d200"
+  },
+  {
+    "source": "/home/jack/srt-dossier/dossier.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/performer-db/srt-dossier/dossier.py",
+    "state": "identical",
+    "sha256": "978d7cb9fcb8e26ba8b03488ea3c70afb22e67a5015e9fe7e0a70d1ba86e336e"
+  },
+  {
+    "source": "/home/jack/srt-dossier/run_dossier.sh",
+    "destination": "/home/jack/projects/wintermute2026/apps/performer-db/srt-dossier/run_dossier.sh",
+    "state": "identical",
+    "sha256": "1b1d633d603a3135380ea16076082f2f67b1975b8035de419593529a80a758c4"
+  },
+  {
+    "source": "/home/jack/session-dossier/DEPLOY_NOTES.md",
+    "destination": "/home/jack/projects/wintermute2026/apps/session-dossier/DEPLOY_NOTES.md",
+    "state": "identical",
+    "sha256": "b170fe6c06de871d1337f9ca4b1317a007d60f08106e7c6c542ec9019801b7a5"
+  },
+  {
+    "source": "/home/jack/session-dossier/README.md",
+    "destination": "/home/jack/projects/wintermute2026/apps/session-dossier/README.md",
+    "state": "identical",
+    "sha256": "d0196bcd9640a44e6c623984b864416891d91cbd1ee8f6baae3f97a3a7d902b5"
+  },
+  {
+    "source": "/home/jack/session-dossier/_iter_sessions.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/session-dossier/_iter_sessions.py",
+    "state": "identical",
+    "sha256": "e2d5299e8ff42456fa111a7cf866dfc6ea85ee7e336557ffa258d14d3c0cd557"
+  },
+  {
+    "source": "/home/jack/session-dossier/apply_speaker_map.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/session-dossier/apply_speaker_map.py",
+    "state": "identical",
+    "sha256": "dc2726e4213949803a885e1499599a56e808b9e7b4ae3f7a3cc82b8f3f5b430b"
+  },
+  {
+    "source": "/home/jack/session-dossier/dossier",
+    "destination": "/home/jack/projects/wintermute2026/apps/session-dossier/dossier",
+    "state": "copied",
+    "sha256": "41510fa42655e0fd86e0238c466f654ae7f1dfa719fa80ca47bcf13bd5189604"
+  },
+  {
+    "source": "/home/jack/session-dossier/group_sessions.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/session-dossier/group_sessions.py",
+    "state": "identical",
+    "sha256": "d61580e55b3cf8929e18d57c0e1ba8d935a4f63690cd236dbb9078935088824a"
+  },
+  {
+    "source": "/home/jack/session-dossier/llm.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/session-dossier/llm.py",
+    "state": "copied",
+    "sha256": "c144a959110fee44c37d0af44d47fbb644a70881248da275f7f95e833c3c55ee"
+  },
+  {
+    "source": "/home/jack/session-dossier/pod_diarize.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/session-dossier/pod_diarize.py",
+    "state": "copied",
+    "sha256": "b03f5f7d4423a56bcc5c96cf14e3e90b43d20bb68dc9af5522949a4500fc6818"
+  },
+  {
+    "source": "/home/jack/session-dossier/pod_requirements_diarize.txt",
+    "destination": "/home/jack/projects/wintermute2026/apps/session-dossier/pod_requirements_diarize.txt",
+    "state": "identical",
+    "sha256": "39a23291035da47ee1163f213f736bdbb68b449e60f03c4a38b7b25c4a0d4309"
+  },
+  {
+    "source": "/home/jack/session-dossier/pod_server_v2.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/session-dossier/pod_server_v2.py",
+    "state": "copied",
+    "sha256": "e1620d2ae418a33f7ce4abd52b82a397c51aa35895b3ab08d4e45d9182010bc9"
+  },
+  {
+    "source": "/home/jack/session-dossier/session2txt.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/session-dossier/session2txt.py",
+    "state": "identical",
+    "sha256": "d2c076d047e9bf13706ae359905e6464623f780dbdd0919c873a0aae4440c8ec"
+  },
+  {
+    "source": "/home/jack/session-dossier/split_speakers_srt.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/session-dossier/split_speakers_srt.py",
+    "state": "identical",
+    "sha256": "20af128bf69535214124df252fe23776fe2cb783d2f262f9ad1ec4c8fcf406a3"
+  },
+  {
+    "source": "/home/jack/session-dossier/prompts/identify_speakers.md",
+    "destination": "/home/jack/projects/wintermute2026/apps/session-dossier/prompts/identify_speakers.md",
+    "state": "identical",
+    "sha256": "b8c7fa76102dd72d8036a67ac2d469221fc38f557a7bd1b1efcb96c57fb6e115"
+  },
+  {
+    "source": "/home/jack/session-dossier/prompts/interview_dossier.md",
+    "destination": "/home/jack/projects/wintermute2026/apps/session-dossier/prompts/interview_dossier.md",
+    "state": "identical",
+    "sha256": "3bc55da7d9984ecd0070621f5957787b4b81cf9bbef00567139a4dd6e4b67959"
+  },
+  {
+    "source": "/home/jack/session-dossier/prompts/merge_dossiers.md",
+    "destination": "/home/jack/projects/wintermute2026/apps/session-dossier/prompts/merge_dossiers.md",
+    "state": "identical",
+    "sha256": "44df1047cf0456a233f276b25d84d8c6e0716406f427fba09ad0b62d662143da"
+  },
+  {
+    "source": "/home/jack/session-dossier/prompts/subject_dossier.md",
+    "destination": "/home/jack/projects/wintermute2026/apps/session-dossier/prompts/subject_dossier.md",
+    "state": "identical",
+    "sha256": "09863df2c19b7088f0454c5894c9064d3855a51c59f98db1b69a477d74e7b9c1"
+  },
+  {
+    "source": "/home/jack/sitefinder.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/performer-db/sitefinder/sitefinder.py",
+    "state": "identical",
+    "sha256": "86a6a8c88f76992b124a42524d86860973601cef94466b1608c7f4943190a87b"
+  },
+  {
+    "source": "/home/jack/sitefinder_forums.py",
+    "destination": "/home/jack/projects/wintermute2026/apps/performer-db/sitefinder/sitefinder_forums.py",
+    "state": "identical",
+    "sha256": "a41feb33749bac8db51f61034d55deef9370f7950803baf6f910430c70665ff7"
+  }
+]
