@@ -4,7 +4,7 @@ Canonical paths are relative to `/home/jack/projects/wintermute2026`. Compatibil
 
 | Project | Purpose | Directory | Run command | Local URL / port |
 | --- | --- | --- | --- | --- |
-| sub2 | Subtitle pipeline — transcribe + translate-to-English via GPU | `apps/sub2/` | `./client/sub2.sh <path>` | pod: 8002 |
+| sub2 | Subtitle pipeline — transcribe + translate-to-English via GPU | `apps/sub2/` | `./client/sub2.sh <path>` | pod: 8002; local SSH forward: 18002 |
 | pod-provisioning | Check, reuse, start, or provision GPU pods for calling projects | `apps/pod-provisioning/` | Follow `docs/ensure-pod.md` (operator/agent workflow) | Provider-managed; ports supplied by caller |
 | central | Live device/RF aggregation and analysis; development copies and canonical docs | `apps/central/` | Already running externally; read `docs/WORKSPACE.md` | ES: 9200; Kibana: 5601; parked API: 8090 |
 | sift | Local conversational analysis and tracked extraction into Elasticsearch Basic | `apps/sift/` | `python3 src/app.py --config config/local.json`; see `docs/application.md` | http://127.0.0.1:8091 |
