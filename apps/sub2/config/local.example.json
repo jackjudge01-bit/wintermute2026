@@ -1,0 +1,8 @@
+{
+  "transport": "ssh",
+  "pod_id": "YOUR_EXISTING_POD_ID",
+  "runpod_api_key_file": "/home/jack/api-keys/runpod.txt",
+  "token_file": "/home/jack/api-keys/sub2-token.txt",
+  "ssh_key_file": "/home/jack/.ssh/id_ed25519",
+  "local_port": 18002
+}

@@ -7,20 +7,23 @@ Per media file (ONE pass, whisper task=translate on the pod GPU):
   3. split into overlapping chunk wavs (30s overlap)
   4. POST chunks concurrently to <server>/transcribe (task=translate -> English);
      per-chunk result cached in .sub2chunks/<stem>/ (crash-safe resume)
-  5. merge overlapping chunks -> <video>.en.srt  (English, timecodes authoritative)
+  5. merge overlapping chunks -> <video>.srt (English, timecodes authoritative)
 
 No LLM, no second pass. Whisper's own task=translate does transcribe+translate to
 English in a single GPU pass, tuned for maximum accuracy (wide beam, temperature
 fallback, conservative VAD, hallucination guards) on the server side.
 
-To keep the SOURCE language instead of translating, pass --task transcribe (writes
-<video>.<lang>.srt).
+To keep the SOURCE language instead of translating, pass --task transcribe.
 
 Skip-if-exists at every stage: existing chunk caches and the final .srt are reused,
 so a killed run resumes on rerun.
 """
 import argparse
+import hashlib
+import http.client
 import json
+import math
+import os
 import re
 import subprocess
 import sys
@@ -33,7 +36,7 @@ from datetime import datetime
 from pathlib import Path
 
 # Same bearer as the pod nginx gate (rotated 2026-09-28).
-TOKEN = "4e8f76673deaf6d93d9641a8041dedeae0563f07477221c744c719d60b75ebc7"
+TOKEN_FILE = Path(os.environ.get("SUB2_TOKEN_FILE", str(Path.home() / "api-keys/sub2-token.txt")))
 DEFAULT_SERVER = "https://3bsh7swcbockco-8080.proxy.runpod.net/sub2"
 # RunPod edge proxy 403s Python-urllib UAs — impersonate a browser.
 USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0"
@@ -125,13 +128,137 @@ def fmt_ts(seconds: float) -> str:
 
 
 def write_srt(segments, path: Path) -> None:
-    with open(path, "w", encoding="utf-8") as fh:
-        for i, seg in enumerate(segments, 1):
-            fh.write(f"{i}\n{fmt_ts(seg['start'])} --> {fmt_ts(seg['end'])}\n"
-                     f"{seg['text']}\n\n")
+    text = []
+    for i, seg in enumerate(segments, 1):
+        text.append(f"{i}\n{fmt_ts(seg['start'])} --> {fmt_ts(seg['end'])}\n"
+                    f"{seg['text']}\n\n")
+    atomic_write(path, "".join(text))
 
 
-def transcribe_chunk(server, wav: Path, task, beam, chunk_start, timeout=1800):
+def atomic_write(path: Path, text: str) -> None:
+    fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(text)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(temporary, path)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+
+
+class IncompleteResponse(RuntimeError):
+    pass
+
+
+def valid_segments(segments):
+    return isinstance(segments, list) and all(
+        isinstance(s, dict) and isinstance(s.get("text"), str)
+        and all(isinstance(s.get(k), (int, float)) and not isinstance(s.get(k), bool)
+                and math.isfinite(s[k]) for k in ("start", "end"))
+        and 0 <= s["start"] <= s["end"] for s in segments)
+
+
+def read_cache(path, start, end, signature, legacy=False):
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or not valid_segments(data.get("segments")):
+            return None
+        if not legacy and data.get("signature") != signature:
+            return None
+        if any(not isinstance(data.get(k), (int, float)) or not math.isfinite(data[k])
+               or abs(data[k] - value) > 0.001 for k, value in [("start", start), ("end", end)]):
+            return None
+        return data
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def transcribe_chunk(server, wav: Path, task, beam, chunk_start, timeout=1800, retries=2):
+    for attempt in range(retries + 1):
+        try:
+            return _transcribe_chunk(server, wav, task, beam, chunk_start, timeout)
+        except urllib.error.HTTPError as error:
+            error.close()
+            if error.code not in {408, 429, 500, 502, 503, 504, 524} or attempt >= retries:
+                raise
+            reason = f"HTTP {error.code}"
+        except (IncompleteResponse, urllib.error.URLError, TimeoutError,
+                ConnectionError, http.client.IncompleteRead, http.client.RemoteDisconnected) as error:
+            if attempt >= retries:
+                raise
+            reason = type(error).__name__
+        delay = min(30, 2 ** (attempt + 1))
+        log(f"    request interrupted ({reason}); retry {attempt + 1}/{retries} in {delay}s")
+        time.sleep(delay)
+
+
+def load_token():
+    token = os.environ.get("SUB2_TOKEN", "").strip()
+    if not token:
+        token = TOKEN_FILE.read_text(encoding="utf-8").strip()
+    if not token:
+        raise RuntimeError("sub2 bearer token is not configured")
+    return token
+
+
+def configure_server(args):
+    config_path = Path(os.environ.get("SUB2_CONFIG", str(Path.home() / "api-keys/sub2.json")))
+    config = json.loads(config_path.read_text(encoding="utf-8")) if config_path.is_file() else {}
+    if config.get("token_file"):
+        global TOKEN_FILE
+        TOKEN_FILE = Path(config["token_file"]).expanduser()
+    if args.server:
+        return
+    if os.environ.get("SUB2_SERVER"):
+        args.server = os.environ["SUB2_SERVER"]
+        return
+    if config.get("transport") != "ssh":
+        args.server = config.get("server", DEFAULT_SERVER)
+        return
+    pod_id = config["pod_id"]
+    port = int(config.get("local_port", 18002))
+    if not 1024 <= port <= 65535:
+        raise RuntimeError("invalid local sub2 tunnel port")
+    tunnel_dir = Path.home() / ".cache/sub2"
+    tunnel_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    socket = tunnel_dir / (hashlib.sha256(f"{pod_id}:{port}:8002".encode()).hexdigest()[:16] + ".sock")
+    # Preserve the already-running repair tunnel at its original fixed port.
+    legacy_socket = tunnel_dir / (hashlib.sha256(pod_id.encode()).hexdigest()[:16] + ".sock")
+    if port == 18002 and not socket.exists() and legacy_socket.exists():
+        socket = legacy_socket
+    check = run(["ssh", "-S", str(socket), "-O", "check", "sub2-tunnel"], timeout=10)
+    if check.returncode:
+        key = Path(config["runpod_api_key_file"]).expanduser().read_text().strip()
+        query = "query { myself { pods { id desiredStatus runtime { ports { ip isIpPublic privatePort publicPort } } } } }"
+        request = urllib.request.Request(
+            "https://api.runpod.io/graphql", data=json.dumps({"query": query}).encode(),
+            headers={"Authorization": "Bearer " + key, "Content-Type": "application/json", "User-Agent": USER_AGENT})
+        with urllib.request.urlopen(request, timeout=20) as response:
+            result = json.load(response)
+        pods = (result.get("data") or {}).get("myself", {}).get("pods", [])
+        pod = next((p for p in pods if p.get("id") == pod_id), None)
+        if pod is None or pod.get("desiredStatus") != "RUNNING":
+            raise RuntimeError("configured sub2 pod is not running; no resource was started or created")
+        connection = next((p for p in (pod.get("runtime") or {}).get("ports", [])
+                           if p.get("privatePort") == 22 and p.get("isIpPublic")), None)
+        if connection is None:
+            raise RuntimeError("sub2 pod has no public SSH connection")
+        command = ["ssh", "-f", "-N", "-M", "-S", str(socket),
+                   "-o", "ControlPersist=600", "-o", "BatchMode=yes", "-o", "ConnectTimeout=15",
+                   "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3",
+                   "-o", "ExitOnForwardFailure=yes", "-o", "StrictHostKeyChecking=accept-new",
+                   "-i", str(Path(config["ssh_key_file"]).expanduser()),
+                   "-p", str(connection["publicPort"]),
+                   "-L", f"127.0.0.1:{port}:127.0.0.1:8002", "root@" + connection["ip"]]
+        opened = run(command, timeout=30)
+        if opened.returncode:
+            raise RuntimeError("could not open sub2 SSH tunnel; check the pod connection and local port")
+    args.server = f"http://127.0.0.1:{port}"
+    log(f"using encrypted SSH transport through local port {port}")
+
+
+def _transcribe_chunk(server, wav: Path, task, beam, chunk_start, timeout):
     url = server.rstrip("/") + "/transcribe"
     boundary = "----sub2boundary" + str(int(time.time() * 1000))
     body = bytearray()
@@ -156,7 +283,7 @@ def transcribe_chunk(server, wav: Path, task, beam, chunk_start, timeout=1800):
     req = urllib.request.Request(
         url, data=bytes(body),
         headers={"Content-Type": f"multipart/form-data; boundary={boundary}",
-                 "Authorization": f"Bearer {TOKEN}",
+                 "Authorization": f"Bearer {load_token()}",
                  "User-Agent": USER_AGENT},
         method="POST")
     with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -168,8 +295,16 @@ def transcribe_chunk(server, wav: Path, task, beam, chunk_start, timeout=1800):
             if line:
                 last = line
         if last is None:
-            raise RuntimeError("empty response from server")
-        return json.loads(last.decode("utf-8"))
+            raise IncompleteResponse("server stream ended without a JSON result")
+        try:
+            result = json.loads(last.decode("utf-8"))
+        except (ValueError, UnicodeError) as error:
+            raise IncompleteResponse("server stream ended with an invalid JSON result") from error
+        if not isinstance(result, dict):
+            raise IncompleteResponse("server returned an invalid result object")
+        if "error" not in result and not valid_segments(result.get("segments")):
+            raise IncompleteResponse("server returned no valid segments result")
+        return result
 
 
 def merge_chunks(chunk_results):
@@ -178,11 +313,15 @@ def merge_chunks(chunk_results):
     n = len(chunk_results)
     for i, (cstart, segs) in enumerate(chunk_results):
         later_start = chunk_results[i + 1][0] if i + 1 < n else None
-        overlap_zone_end = (later_start + OVERLAP_S) if later_start is not None else None
         for seg in segs:
             g_start = cstart + seg["start"]
             g_end = cstart + seg["end"]
-            if overlap_zone_end is not None and g_start >= later_start and g_end <= overlap_zone_end:
+            # Both chunks extend around the cut, so their overlap is 60 seconds.
+            # Assign each cue by its midpoint to the chunk on its side of the cut.
+            midpoint = (g_start + g_end) / 2
+            if i > 0 and midpoint < cstart + OVERLAP_S:
+                continue
+            if later_start is not None and midpoint >= later_start + OVERLAP_S:
                 continue
             merged.append({"start": g_start, "end": g_end, "text": seg["text"]})
     merged.sort(key=lambda s: (s["start"], s["end"]))
@@ -205,7 +344,14 @@ def process_video(video: Path, args):
     if duration <= 0:
         return {"error": "no duration"}
     workdir = Path(tempfile.mkdtemp(prefix=f"sub2_{video.stem[:20]}_"))
-    chunk_dir = video.parent / ".sub2chunks" / video.stem
+    stat = video.stat()
+    identity = {"version": 2, "source": str(video.resolve()), "size": stat.st_size,
+                "mtime_ns": stat.st_mtime_ns, "task": args.task, "beam": args.beam,
+                "chunk_minutes": args.chunk_minutes, "overlap": OVERLAP_S,
+                "server": args.server.rstrip("/")}
+    signature = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+    legacy_dir = video.parent / ".sub2chunks" / video.stem
+    chunk_dir = video.parent / ".sub2chunks" / video.name / signature
     chunk_dir.mkdir(parents=True, exist_ok=True)
     try:
         wav = workdir / "full.wav"
@@ -227,20 +373,26 @@ def process_video(video: Path, args):
         def do_chunk(idx_span):
             idx, (s, e) = idx_span
             cache = chunk_dir / f"chunk_{idx:03d}.json"
-            if cache.exists():
-                d = json.loads(cache.read_text())
+            d = read_cache(cache, s, e, signature)
+            if d is None and args.reuse_legacy_cache:
+                d = read_cache(legacy_dir / cache.name, s, e, signature, legacy=True)
+                if d is not None:
+                    d["signature"] = signature
+                    atomic_write(cache, json.dumps(d))
+            if d is not None:
                 return idx, s, d["segments"], d.get("language")
             cwav = workdir / f"chunk_{idx:03d}.wav"
             try:
                 split_chunk(wav, s, e, cwav)
-                resp = transcribe_chunk(args.server, cwav, args.task, args.beam, s)
+                resp = transcribe_chunk(args.server, cwav, args.task, args.beam, s,
+                                        retries=args.retries)
             finally:
                 cwav.unlink(missing_ok=True)
             if "error" in resp:
                 raise RuntimeError(f"chunk {idx}: {resp['error']}")
             segs = resp["segments"]
-            cache.write_text(json.dumps({"start": s, "end": e, "segments": segs,
-                                         "language": resp.get("language")}))
+            atomic_write(cache, json.dumps({"start": s, "end": e, "segments": segs,
+                                           "signature": signature, "language": resp.get("language")}))
             return idx, s, segs, resp.get("language")
 
         results = [None] * len(spans)
@@ -272,7 +424,7 @@ def process_video(video: Path, args):
 
 def already_done(video: Path, task: str) -> Path | None:
     p = video.with_suffix(".srt")
-    return p if p.exists() else None
+    return p if p.is_file() and p.stat().st_size > 0 else None
 
 
 def wipe_outputs(video: Path) -> list[str]:
@@ -290,10 +442,11 @@ def wipe_outputs(video: Path) -> list[str]:
             removed.append(p.name)
         except OSError:
             pass
-    chunk_dir = video.parent / ".sub2chunks" / video.stem
-    if chunk_dir.exists():
-        shutil.rmtree(chunk_dir, ignore_errors=True)
-        removed.append(str(chunk_dir.relative_to(video.parent)))
+    for chunk_dir in [video.parent / ".sub2chunks" / video.stem,
+                      video.parent / ".sub2chunks" / video.name]:
+        if chunk_dir.exists():
+            shutil.rmtree(chunk_dir, ignore_errors=True)
+            removed.append(str(chunk_dir.relative_to(video.parent)))
     return removed
 
 
@@ -310,13 +463,27 @@ def main():
     ap.add_argument("--chunk-minutes", type=float, default=20)
     ap.add_argument("--beam", type=int, default=10)
     ap.add_argument("--workers", type=int, default=2)
-    ap.add_argument("--server", default=DEFAULT_SERVER)
+    ap.add_argument("--retries", type=int, default=2,
+                    help="additional attempts for interrupted requests (default 2)")
+    ap.add_argument("--reuse-legacy-cache", action="store_true",
+                    help="reuse old chunks only if their media, task and decode settings are unchanged")
+    ap.add_argument("--server", default=None)
     ap.add_argument("--task", choices=["translate", "transcribe"], default="translate",
                     help="translate=X->English (default) | transcribe=keep source lang")
     ap.add_argument("--force", action="store_true",
                     help="reprocess from scratch: delete existing .srt AND .sub2chunks "
                          "cache for each target before running")
     args = ap.parse_args()
+    if not math.isfinite(args.chunk_minutes) or args.chunk_minutes <= OVERLAP_S / 60:
+        ap.error("--chunk-minutes must be greater than 0.5")
+    if args.beam < 1 or args.workers < 1 or args.retries < 0:
+        ap.error("--beam and --workers must be positive; --retries must be non-negative")
+    try:
+        configure_server(args)
+        load_token()
+    except Exception as error:
+        print(f"sub2 connection setup failed: {error}", file=sys.stderr)
+        return 1
 
     videos = []
     for t in args.targets:
@@ -332,6 +499,7 @@ def main():
         sys.exit(1)
 
     log(f"=== sub2: {len(videos)} file(s), task={args.task}, beam={args.beam} ===")
+    failures = 0
     for v in videos:
         if args.force:
             wiped = wipe_outputs(v)
@@ -347,9 +515,11 @@ def main():
             r = process_video(v, args)
         except Exception as e:
             log(f"  ERROR: {e}")
+            failures += 1
             continue
         if "error" in r:
             log(f"  ERROR: {r['error']}")
+            failures += 1
             continue
         if r.get("skipped_empty"):
             log(f"  DONE {r['duration']:.0f}s audio, {r['chunks']} chunks, "
@@ -358,8 +528,9 @@ def main():
             continue
         log(f"  DONE {r['duration']:.0f}s audio, {r['chunks']} chunks, "
             f"{r['cues']} cues, lang={r['lang']}, {time.time()-t0:.0f}s wall "
-            f"-> {r['out']}")
+             f"-> {r['out']}")
+    return 1 if failures else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

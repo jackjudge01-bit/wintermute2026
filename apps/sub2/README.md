@@ -5,7 +5,9 @@ Distributed — laptop media, RunPod GPU does the work.
 
 |- Full docs: `docs/sub2.md`
 |- Run: `./client/sub2.sh <file|dir|glob> [more...]`
-- Pod server (live): `/opt/sub2/sub2_server.py` on port 8002, nginx `/sub2/`.
+- Pod server (live): `/workspace/sub2/sub2_server.py` on port 8002; SSH is the preferred client transport.
+
+Normal `sub2 <path>` calls discover and reuse the configured running pod through private `/home/jack/api-keys/sub2.json`, automatically opening an encrypted local forward. Bearer/API keys stay under `api-keys/`, outside Git. See [the repair record](docs/repair-2026-10-04.md) for the current deployment, recovery and validation limits.
 
 Split out from the transcription half of performer-db's subtitler; deliberately
 decoupled from the dossier/diarization side.

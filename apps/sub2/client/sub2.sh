@@ -1,17 +1,16 @@
 #!/usr/bin/env bash
-set -x
 # sub2 — one-command subtitle pipeline (transcribe source lang -> translate to English).
 #
 # Point it at file(s), dir(s), or glob(s). Tolerates UNQUOTED paths with spaces
 # and unquoted/quoted globs and multiple targets in one call. Writes
-# <video>.<lang>.srt (source) and <video>.en.srt (English) next to each file.
+# <video>.srt next to each file.
 #
 # Usage:
 #   sub2 /path/to/videos
 #   sub2 /a/Some Dir With Spaces /b/Another Dir       # unquoted, multi-target
 #   sub2 ~/Videos/*.mp4                                # glob
-#   sub2 --phase transcribe /path                      # pass 1 only
-#   sub2 --phase translate  /path                      # pass 2 only
+#   sub2 --task transcribe /path                       # keep source language
+#   sub2 --task translate /path                        # translate to English
 #
 # All heavy logic lives in sub2_client.py (a Python helper, not another bash
 # script). This file only does robust argument assembly + invocation.
@@ -26,11 +25,14 @@ FLAGS=()
 RAWARGS=()
 while [ $# -gt 0 ]; do
   case "$1" in
-    --phase|--chunk-minutes|--beam|--workers|--server|--task)
+    --chunk-minutes|--beam|--workers|--server|--task|--retries)
+      if [ $# -lt 2 ] || [[ "$2" == --* ]]; then
+        echo "sub2: $1 requires a value" >&2; exit 2
+      fi
       FLAGS+=("$1" "${2:-}"); shift 2 ;;
-    --phase=*|--chunk-minutes=*|--beam=*|--workers=*|--server=*|--task=*)
+    --chunk-minutes=*|--beam=*|--workers=*|--server=*|--task=*|--retries=*)
       FLAGS+=("$1"); shift ;;
-    --force)
+    --force|--reuse-legacy-cache)
       FLAGS+=("$1"); shift ;;
     -h|--help)
       "$PY" "$CLIENT" --help; exit 0 ;;
@@ -41,7 +43,7 @@ done
 
 if [ "${#RAWARGS[@]}" -eq 0 ]; then
   echo "sub2: no targets given" >&2
-  echo "usage: sub2 [--phase transcribe|translate|both] <file|dir|glob> [more...]" >&2
+  echo "usage: sub2 [--task translate|transcribe] <file|dir|glob> [more...]" >&2
   exit 1
 fi
 

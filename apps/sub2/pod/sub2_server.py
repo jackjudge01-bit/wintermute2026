@@ -25,11 +25,13 @@ Endpoints:
                      task=transcribe to keep source language instead)
 
 Hygiene: uploaded wav -> /tmp tempfile, deleted in try/finally + a janitor;
-GPU serialized with an asyncio lock; NO media on /workspace. Bearer auth.
+GPU serialized with a worker-owned lock; NO media on /workspace. Bearer auth.
 """
 import asyncio
 import glob
 import os
+import logging
+import threading
 import time
 
 import json as _json
@@ -48,7 +50,9 @@ HEARTBEAT_S = 10.0
 os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
 
 # Same bearer as the rest of the pod's nginx gate (rotated 2026-09-28).
-TOKEN = "4e8f76673deaf6d93d9641a8041dedeae0563f07477221c744c719d60b75ebc7"
+TOKEN = os.environ.get("SUB2_TOKEN", "").strip()
+if not TOKEN:
+    raise RuntimeError("SUB2_TOKEN must be configured before starting sub2")
 MODEL_NAME = os.environ.get("SUB2_WHISPER_MODEL", "large-v3")
 # Preferred compute type, highest accuracy first. float32 = full precision (best
 # accuracy, most VRAM/compute); we have the headroom, so try it first.
@@ -65,7 +69,10 @@ app = FastAPI(title="sub2")
 
 _model = None
 _model_ct = ""
-_gpu_lock = asyncio.Lock()
+_gpu_lock = threading.RLock()
+_active_wavs = set()
+_active_wavs_lock = threading.Lock()
+_logger = logging.getLogger("sub2")
 
 
 def _vram_free_mb() -> int:
@@ -80,6 +87,13 @@ def _vram_free_mb() -> int:
 
 
 def _load_model():
+    # Both startup and request workers use the same lock. Concurrent warmup
+    # and inference must never construct two GPU models.
+    with _gpu_lock:
+        return _load_model_locked()
+
+
+def _load_model_locked():
     """Load large-v3 on CUDA at the highest-accuracy compute type that fits."""
     global _model, _model_ct
     if _model is not None:
@@ -99,6 +113,16 @@ def _load_model():
     raise RuntimeError(f"could not load {MODEL_NAME} on cuda: {last_err}")
 
 
+def _remove_upload(path):
+    with _active_wavs_lock:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
+        finally:
+            _active_wavs.discard(path)
+
+
 def _check_auth(authorization):
     if authorization != f"Bearer {TOKEN}":
         raise HTTPException(status_code=401, detail="bad token")
@@ -111,8 +135,9 @@ async def _janitor():
             now = time.time()
             for p in glob.glob("/tmp/sub2_*.wav"):
                 try:
-                    if now - os.path.getmtime(p) > TMP_WAV_MAX_AGE_S:
-                        os.unlink(p)
+                    with _active_wavs_lock:
+                        if p not in _active_wavs and now - os.path.getmtime(p) > TMP_WAV_MAX_AGE_S:
+                            os.unlink(p)
                 except OSError:
                     pass
         except Exception:
@@ -122,7 +147,11 @@ async def _janitor():
 @app.on_event("startup")
 async def _startup():
     asyncio.create_task(_janitor())
-    asyncio.get_running_loop().run_in_executor(None, _load_model)
+    warmup = asyncio.get_running_loop().run_in_executor(None, _load_model)
+    def report_failure(future):
+        if not future.cancelled() and future.exception() is not None:
+            _logger.error("Whisper warmup failed: %s", type(future.exception()).__name__)
+    warmup.add_done_callback(report_failure)
 
 
 @app.get("/health")
@@ -156,9 +185,12 @@ async def transcribe(
         raise HTTPException(status_code=400, detail="task must be translate|transcribe")
 
     tmp_path = None
+    handed_to_worker = False
     try:
         import tempfile
         fd, tmp_path = tempfile.mkstemp(prefix="sub2_", suffix=".wav", dir="/tmp")
+        with _active_wavs_lock:
+            _active_wavs.add(tmp_path)
         with os.fdopen(fd, "wb") as fh:
             while True:
                 chunk = await file.read(1024 * 1024)
@@ -166,9 +198,7 @@ async def transcribe(
                     break
                 fh.write(chunk)
 
-        model = await asyncio.get_running_loop().run_in_executor(None, _load_model)
-
-        def _do():
+        def _decode(model):
             kwargs = dict(
                 task=task,
                 # --- accuracy: wide search ---
@@ -208,17 +238,31 @@ async def transcribe(
 
         loop = asyncio.get_running_loop()
 
-        async def _gen():
-            captured = {"path": tmp_path}
+        def _do():
+            # The worker, rather than the HTTP stream, owns the GPU lock and
+            # input lifetime. Disconnecting a client cannot stop a running
+            # executor thread, so it must not release the GPU or delete its WAV.
             try:
-                async with _gpu_lock:
-                    fut = loop.run_in_executor(None, _do)
-                    while not fut.done():
-                        try:
-                            await asyncio.wait_for(asyncio.shield(fut), timeout=HEARTBEAT_S)
-                        except asyncio.TimeoutError:
-                            yield b"\n"   # heartbeat: keeps Cloudflare from 524
-                    segs, info = fut.result()
+                with _gpu_lock:
+                    return _decode(_load_model())
+            finally:
+                _remove_upload(tmp_path)
+
+        fut = loop.run_in_executor(None, _do)
+        handed_to_worker = True
+        # Observe failures even if the requester disconnects before receiving
+        # its JSON result. This callback does not consume or alter the result.
+        fut.add_done_callback(lambda f: f.exception() if not f.cancelled() else None)
+
+        async def _gen():
+            try:
+                yield b"\n"  # Begin streaming before queueing or model loading.
+                while not fut.done():
+                    try:
+                        await asyncio.wait_for(asyncio.shield(fut), timeout=HEARTBEAT_S)
+                    except asyncio.TimeoutError:
+                        yield b"\n"
+                segs, info = fut.result()
                 result = {
                     "segments": segs,
                     "task": task,
@@ -230,21 +274,12 @@ async def transcribe(
                 yield (_json.dumps(result) + "\n").encode()
             except Exception as e:  # noqa: BLE001
                 yield (_json.dumps({"error": str(e)[:500]}) + "\n").encode()
-            finally:
-                p = captured["path"]
-                if p:
-                    try:
-                        os.unlink(p)
-                    except OSError:
-                        pass
 
-        return StreamingResponse(_gen(), media_type="application/x-ndjson")
-    except HTTPException:
-        if tmp_path:
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
+        return StreamingResponse(_gen(), media_type="application/x-ndjson",
+                                 headers={"X-Accel-Buffering": "no", "Cache-Control": "no-cache"})
+    except BaseException:
+        if tmp_path and not handed_to_worker:
+            _remove_upload(tmp_path)
         raise
 
 
