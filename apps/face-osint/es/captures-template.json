@@ -1,0 +1,32 @@
+{
+  "index_patterns": ["faceosint-captures*"],
+  "priority": 200,
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0
+    },
+    "mappings": {
+      "properties": {
+        "capture_id":        { "type": "keyword" },
+        "embedding":         { "type": "dense_vector", "dims": 512, "index": true, "similarity": "cosine" },
+        "image_path":        { "type": "keyword" },
+        "source_url":        { "type": "keyword" },
+        "platform":          { "type": "keyword" },
+        "account_handle":    { "type": "keyword" },
+        "investigation_id":  { "type": "keyword" },
+        "investigation_seed":{ "type": "keyword" },
+        "level":             { "type": "byte" },
+        "hop":               { "type": "byte" },
+        "captured_at":       { "type": "date" },
+        "bbox":              { "type": "float" },
+        "det_score":         { "type": "float" },
+        "face_width_px":     { "type": "integer" },
+        "blur":              { "type": "float" },
+        "model":             { "type": "keyword" },
+        "identity_id":       { "type": "keyword" },
+        "notes":             { "type": "text" }
+      }
+    }
+  }
+}

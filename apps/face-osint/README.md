@@ -18,22 +18,39 @@ uv pip install --python .venv/bin/python insightface onnxruntime faiss-cpu \
 
 First run downloads the `buffalo_l` model pack (~300 MB) to `~/.insightface`.
 
-## Pipeline
+## Pipeline (Elasticsearch — primary)
+
+Datastore: local central Elasticsearch (loopback :9200, cluster `devicedb`),
+single index `faceosint-captures` with a 512-d `dense_vector` (cosine, HNSW)
+plus full provenance on every capture. See `docs/design.md`.
 
 ```bash
-# 1. drop candidate images into data/corpus/ (any subfolder structure)
-#    e.g. scripts/scrape helpers, gallery-dl output, manual dumps
+# 0. one-time: install index template + index (idempotent)
+.venv/bin/python src/es_setup.py
 
-# 2. embed the corpus (rebuilds the index from scratch)
+# 1. ingest candidate images (every capture gets provenance; quality gates
+#    decide what gets embedded, source records are always kept)
+.venv/bin/python src/es_ingest.py --images data/corpus \
+    --investigation-id <uuid> --investigation-seed "<seed desc>" \
+    --platform instagram --account-handle some_handle --level 1 --hop 0
+
+# 2. probe with a photo (file or folder); optional metadata filters
+.venv/bin/python src/es_search.py --probe data/probes/target.jpg --topk 10 --threshold 0.4
+.venv/bin/python src/es_search.py --probe data/probes/target.jpg \
+    --investigation-id <uuid> --platform instagram
+```
+
+Explore the pool in Kibana (http://localhost:5601): index pattern `faceosint-captures`.
+
+## Offline fallback (FAISS, no ES dependency)
+
+```bash
 .venv/bin/python src/embed.py --corpus data/corpus --out data/index
-
-# 3. probe with a photo (file or folder)
 .venv/bin/python src/search.py --probe data/probes/target.jpg --index data/index \
     --topk 10 --threshold 0.4
 ```
 
-Outputs: `data/index/faces.index` (FAISS) + `data/index/metadata.jsonl` (image path,
-bbox, detection score per face).
+Outputs: `data/index/faces.index` (FAISS) + `data/index/metadata.jsonl`.
 
 ## Threshold guide (ArcFace cosine similarity)
 
@@ -48,11 +65,16 @@ Confirm any lead with a second model (e.g. DeepFace/Facenet512) before acting.
 ## Layout
 
 ```
-src/embed.py    corpus -> FAISS index + metadata
-src/search.py   probe image(s) -> ranked matches
-data/probes/    query photos
-data/corpus/    candidate image pool (scraped)
-data/index/     built index artifacts
+es/captures-template.json  ES index template (dense_vector 512-d cosine + provenance)
+src/es_setup.py            install template + index (idempotent)
+src/es_ingest.py           images -> detect/embed -> ES capture docs (+ manifest)
+src/es_search.py           probe image(s) -> ES kNN ranked matches (metadata filters)
+src/embed.py               [fallback] corpus -> FAISS index + metadata
+src/search.py              [fallback] probe image(s) -> FAISS matches
+data/probes/               query photos
+data/corpus/               candidate image pool (scraped)
+data/manifests/            per-investigation ingest manifests (store-everything record)
+data/index/                [fallback] FAISS artifacts
 ```
 
 ## Legal / ethical
