@@ -1,0 +1,9 @@
+#!/bin/bash
+# probe <image-or-dir> [topk] [threshold]
+# Short-command wrapper around src/es_search.py (paste-safe).
+set -e
+cd "$(dirname "$0")"
+IMG="${1:?usage: probe <image> [topk] [threshold]}"
+TOPK="${2:-10}"
+THRESH="${3:-0.4}"
+.venv/bin/python src/es_search.py --probe "$IMG" --topk "$TOPK" --threshold "$THRESH"

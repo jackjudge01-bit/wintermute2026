@@ -1,0 +1,19 @@
+#!/bin/bash
+# ingest <images-dir-or-file> <seed-name> [level] [hop]
+# Short-command wrapper around src/es_ingest.py (paste-safe).
+set -e
+cd "$(dirname "$0")"
+IMAGES="${1:?usage: ingest <images> <seed> [level] [hop]}"
+SEED="${2:?usage: ingest <images> <seed> [level] [hop]}"
+LEVEL="${3:-0}"
+HOP="${4:-0}"
+INV_ID=$(cat "data/manifests/.inv-${SEED}" 2>/dev/null || true)
+if [ -z "$INV_ID" ]; then
+  INV_ID=$(cat /proc/sys/kernel/random/uuid)
+  mkdir -p data/manifests
+  echo "$INV_ID" > "data/manifests/.inv-${SEED}"
+fi
+echo "investigation: $SEED ($INV_ID)"
+.venv/bin/python src/es_ingest.py --images "$IMAGES" --investigation-id "$INV_ID" --investigation-seed "$SEED" --platform manual --level "$LEVEL" --hop "$HOP"
+curl -s -XPOST localhost:9200/faceosint-captures/_refresh > /dev/null
+echo "refreshed — ready to search"
