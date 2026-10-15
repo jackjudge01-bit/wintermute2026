@@ -58,3 +58,5 @@ apps/session-dossier/sessions_audit.*
 /marauder
 /cai-ollama
 /performer-db
+*.swp
+*.swo
