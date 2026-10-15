@@ -12,9 +12,10 @@ forum avatars). Matcher quality is comparable; coverage is what you make it.
 ```bash
 cd apps/face-osint
 uv venv .venv
-uv pip install --python .venv/bin/python insightface onnxruntime faiss-cpu \
-    opencv-python-headless numpy pillow tqdm
+uv pip install --python .venv/bin/python insightface onnxruntime faiss-cpu opencv-python-headless numpy pillow tqdm
 ```
+
+(All commands in this README are single-line pastables — no line-continuation backslashes.)
 
 First run downloads the `buffalo_l` model pack (~300 MB) to `~/.insightface`.
 
@@ -30,14 +31,11 @@ plus full provenance on every capture. See `docs/design.md`.
 
 # 1. ingest candidate images (every capture gets provenance; quality gates
 #    decide what gets embedded, source records are always kept)
-.venv/bin/python src/es_ingest.py --images data/corpus \
-    --investigation-id <uuid> --investigation-seed "<seed desc>" \
-    --platform instagram --account-handle some_handle --level 1 --hop 0
+.venv/bin/python src/es_ingest.py --images data/corpus --investigation-id <uuid> --investigation-seed "<seed desc>" --platform instagram --account-handle some_handle --level 1 --hop 0
 
 # 2. probe with a photo (file or folder); optional metadata filters
 .venv/bin/python src/es_search.py --probe data/probes/target.jpg --topk 10 --threshold 0.4
-.venv/bin/python src/es_search.py --probe data/probes/target.jpg \
-    --investigation-id <uuid> --platform instagram
+.venv/bin/python src/es_search.py --probe data/probes/target.jpg --investigation-id <uuid> --platform instagram
 ```
 
 Explore the pool in Kibana (http://localhost:5601): index pattern `faceosint-captures`.
@@ -46,8 +44,7 @@ Explore the pool in Kibana (http://localhost:5601): index pattern `faceosint-cap
 
 ```bash
 .venv/bin/python src/embed.py --corpus data/corpus --out data/index
-.venv/bin/python src/search.py --probe data/probes/target.jpg --index data/index \
-    --topk 10 --threshold 0.4
+.venv/bin/python src/search.py --probe data/probes/target.jpg --index data/index --topk 10 --threshold 0.4
 ```
 
 Outputs: `data/index/faces.index` (FAISS) + `data/index/metadata.jsonl`.
