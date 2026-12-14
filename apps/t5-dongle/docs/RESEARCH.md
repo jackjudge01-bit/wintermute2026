@@ -86,3 +86,16 @@ napps 0x400000, app 0x500000.
 1. `sd status` -> `SD:STATUS:mounted=true` (card formatted FAT32).
 2. Screen shows the LVGL UI (not a white panel).
 3. LED follows firmware state (idle/scanning/attack colours) — `led` / `rgb` CLI commands also exercise it.
+
+## Verified on hardware (2026-12-14, this unit)
+
+- **Screen**: LVGL UI up, `ST7735S initialization` + `Display orientation: LANDSCAPE`, status view rendered.
+- **LED**: boot self-test red -> green -> blue -> amber observed. APA102 backend works on GPIO5/GPIO4.
+  Root cause of the earlier "RGB not initialized" was the CLI guards in `cmd_rgb.c`, not the driver.
+- **SD**: firmware stack verified end to end — shared-SPI suspend, `formatting drive, allocation unit size=4096`,
+  `SD mount result: ESP_OK`, `SD:STATUS:mounted=true`, `capacity_mb=3884`, `free_mb=3876`.
+  File I/O then fails on the card itself: `sdmmc_read_sectors: error 0x107 reading blocks 15631+[0..0]`
+  (ESP_ERR_TIMEOUT, ~7.6 MB into the volume, same block every time) -> failing/counterfeit media.
+- Opening `/dev/ttyACM*` on this board does NOT reset the chip; boot logs must be captured with the
+  usbfs bridge plus a replug, or the session tail is all you see.
+- `sd write` takes base64 payload: `sd write /mnt/file.b64 <base64>`; `sd list /mnt` shows the volume.
