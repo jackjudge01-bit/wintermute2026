@@ -1,0 +1,241 @@
+diff --git a/configs/sdkconfig.TDongleC5 b/configs/sdkconfig.TDongleC5
+index 09b23a27f..986ea4189 100644
+--- a/configs/sdkconfig.TDongleC5
++++ b/configs/sdkconfig.TDongleC5
+@@ -1129,7 +1129,10 @@ CONFIG_BUILD_CONFIG_TEMPLATE="LilyGo T-Dongle-C5"
+ # LED Options
+ #
+ # CONFIG_USE_NEOPIXEL is not set
+-CONFIG_NUM_LEDS=0
++CONFIG_USE_APA102=y
++CONFIG_APA102_DATA_PIN=5
++CONFIG_APA102_CLOCK_PIN=4
++CONFIG_NUM_LEDS=1
+ # default:
+ CONFIG_RED_RGB_PIN=0
+ # default:
+diff --git a/main/Kconfig.projbuild b/main/Kconfig.projbuild
+index 440aa0a83..654f541e7 100644
+--- a/main/Kconfig.projbuild
++++ b/main/Kconfig.projbuild
+@@ -49,6 +49,28 @@ menu "Ghost ESP Options"
+         depends on USE_NEOPIXEL
+         help
+             Set the data pin for Neopixel LEDs.
++
++    config USE_APA102
++        bool "Use APA102 2-wire LED (data + clock)"
++        default n
++        help
++            Enable the APA102 backend. Unlike Neopixel, APA102 needs a separate
++            clock line. Used by boards such as the LilyGo T-Dongle-C5, whose LED
++            sits on dedicated pins and is NOT shared with the LCD/SD SPI bus.
++
++    config APA102_DATA_PIN
++        int "APA102 Data Pin"
++        default 5
++        depends on USE_APA102
++        help
++            APA102 data (DI) pin. LilyGo T-Dongle-C5: 5.
++
++    config APA102_CLOCK_PIN
++        int "APA102 Clock Pin"
++        default 4
++        depends on USE_APA102
++        help
++            APA102 clock (CI) pin. LilyGo T-Dongle-C5: 4.
+     
+     config NUM_LEDS
+         int "Number of LEDs"
+diff --git a/main/main.c b/main/main.c
+index 7a9a717d9..5af6ad63b 100644
+--- a/main/main.c
++++ b/main/main.c
+@@ -1300,6 +1300,12 @@ void app_main(void) {
+         }
+         int32_t red_pin, green_pin, blue_pin;
+         settings_get_rgb_separate_pins(&G_Settings, &red_pin, &green_pin, &blue_pin);
++#if CONFIG_USE_APA102
++        /* APA102 is a 2-wire device (data + clock); rgb_manager_init() switches
++         * to the apa102 backend whenever this is enabled, so just make sure the
++         * init path below is taken instead of being skipped for a NC data pin. */
++        data_pin = (gpio_num_t)CONFIG_APA102_DATA_PIN;
++#endif
+         if (data_pin != GPIO_NUM_NC) {
+             esp_err_t rgb_err;
+             MEASURE_INIT_RAM("RGB Manager (data pin) init", rgb_err = rgb_manager_init(&rgb_manager, data_pin, rgb_led_count, LED_PIXEL_FORMAT_GRB,
+diff --git a/main/managers/apa102.c b/main/managers/apa102.c
+new file mode 100644
+index 000000000..6839c4595
+--- /dev/null
++++ b/main/managers/apa102.c
+@@ -0,0 +1,79 @@
++#include "apa102.h"
++#include "driver/gpio.h"
++#include "rom/ets_sys.h"
++
++static int s_data = -1;
++static int s_clock = -1;
++
++/* ~500 kHz: APA102 tolerates up to 20+ MHz but the dongle LED sits on a
++ * long, thin trace; a slow clock is more robust and this runs 1 LED. */
++#define APA102_HALF_US 1
++
++static inline void clk_hi(void) { gpio_set_level(s_clock, 1); ets_delay_us(APA102_HALF_US); }
++static inline void clk_lo(void) { gpio_set_level(s_clock, 0); ets_delay_us(APA102_HALF_US); }
++
++static void write_byte(uint8_t b)
++{
++    for (int i = 7; i >= 0; i--) {
++        gpio_set_level(s_data, (b >> i) & 0x01);
++        clk_hi();
++        clk_lo();
++    }
++}
++
++esp_err_t apa102_init(int data_pin, int clock_pin)
++{
++    if (data_pin < 0 || clock_pin < 0) return ESP_ERR_INVALID_ARG;
++    s_data = data_pin;
++    s_clock = clock_pin;
++
++    gpio_config_t io = {
++        .pin_bit_mask = (1ULL << s_data) | (1ULL << s_clock),
++        .mode = GPIO_MODE_OUTPUT,
++        .pull_up_en = GPIO_PULLUP_DISABLE,
++        .pull_down_en = GPIO_PULLDOWN_DISABLE,
++        .intr_type = GPIO_INTR_DISABLE,
++    };
++    esp_err_t err = gpio_config(&io);
++    if (err != ESP_OK) return err;
++
++    gpio_set_level(s_clock, 0);
++    gpio_set_level(s_data, 0);
++    apa102_off();
++    return ESP_OK;
++}
++
++esp_err_t apa102_set_rgb(uint8_t r, uint8_t g, uint8_t b, uint8_t brightness)
++{
++    if (s_data < 0 || s_clock < 0) return ESP_ERR_INVALID_STATE;
++    if (brightness > 31) brightness = 31;
++
++    /* start frame: 32 zero bits */
++    for (int i = 0; i < 4; i++) write_byte(0x00);
++
++    /* LED frame: 111bbbbb, B, G, R (APA102 is BGR on the wire) */
++    write_byte((uint8_t)(0xE0 | brightness));
++    write_byte(b);
++    write_byte(g);
++    write_byte(r);
++
++    /* end frame: >= (n/2) bits of 1 — one LED needs 4 bytes to be safe */
++    for (int i = 0; i < 4; i++) write_byte(0xFF);
++
++    return ESP_OK;
++}
++
++esp_err_t apa102_set_rgb_auto(uint8_t r, uint8_t g, uint8_t b)
++{
++    uint8_t mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
++    if (mx == 0) return apa102_set_rgb(0, 0, 0, 0);
++    /* scale to 1..31 so a dim colour still lights */
++    uint8_t br = (uint8_t)(1 + (uint16_t)mx * 30 / 255);
++    return apa102_set_rgb(r, g, b, br);
++}
++
++void apa102_off(void)
++{
++    if (s_data < 0 || s_clock < 0) return;
++    apa102_set_rgb(0, 0, 0, 0);
++}
+diff --git a/main/managers/apa102.h b/main/managers/apa102.h
+new file mode 100644
+index 000000000..3f22a1065
+--- /dev/null
++++ b/main/managers/apa102.h
+@@ -0,0 +1,32 @@
++#pragma once
++
++#include "esp_err.h"
++#include <stdint.h>
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++/*
++ * Minimal bit-bang APA102 (2-wire: data + clock) driver for the LilyGo
++ * T-Dongle-C5 onboard RGB LED.
++ *
++ * Board wiring (LilyGo T-Dongle-C5 pinout): LED_DI = GPIO5, LED_CI = GPIO4.
++ * These are dedicated pins - they are NOT shared with the LCD/SD SPI bus
++ * (LCD uses GPIO2/6/7/10, SD uses GPIO2/6/7/23), so this driver can never
++ * corrupt a display or SD transfer.
++ */
++
++esp_err_t apa102_init(int data_pin, int clock_pin);
++
++/* brightness 0..31 (APA102 global brightness field); rgb 0..255 each */
++esp_err_t apa102_set_rgb(uint8_t r, uint8_t g, uint8_t b, uint8_t brightness);
++
++/* convenience: brightness derived from max(r,g,b), 0 => LED fully dark */
++esp_err_t apa102_set_rgb_auto(uint8_t r, uint8_t g, uint8_t b);
++
++void apa102_off(void);
++
++#ifdef __cplusplus
++}
++#endif
+diff --git a/main/managers/rgb_manager.c b/main/managers/rgb_manager.c
+index d893ffbad..8a6cede81 100644
+--- a/main/managers/rgb_manager.c
++++ b/main/managers/rgb_manager.c
+@@ -9,6 +9,7 @@
+ 
+ #include "soc/soc_caps.h"
+ #include "managers/rgb_manager.h"
++#include "managers/apa102.h"
+ #include "managers/rgb_effects/rgb_effect_helpers.h"
+ #include "managers/settings_manager.h"
+ #include "vendor/led/led_strip.h"
+@@ -1157,6 +1158,23 @@ esp_err_t rgb_manager_init(RGBManager_t *rgb_manager, gpio_num_t pin,
+   rgb_manager->green_pin = green_pin;
+   rgb_manager->blue_pin = blue_pin;
+ 
++#if CONFIG_USE_APA102
++  /* LilyGo T-Dongle-C5 (and any board wired this way): APA102 with a separate
++   * clock line on dedicated pins - data GPIO5 / clock GPIO4 on the T-Dongle-C5.
++   * The LCD and SD share GPIO2/6/7/23, so this backend never touches their bus. */
++  {
++    esp_err_t apa_err = apa102_init(CONFIG_APA102_DATA_PIN, CONFIG_APA102_CLOCK_PIN);
++    if (apa_err != ESP_OK) {
++      ESP_LOGE(TAG, "APA102 init failed: %s", esp_err_to_name(apa_err));
++      return apa_err;
++    }
++  }
++  rgb_manager->num_leds = 1;
++  rgb_manager->is_separate_pins = false;
++  rgb_manager->strip = NULL;
++  return ESP_OK;
++#endif
++
+   if (num_leds <= 0 && red_pin == GPIO_NUM_NC && green_pin == GPIO_NUM_NC &&
+       blue_pin == GPIO_NUM_NC) {
+     rgb_manager->strip = NULL;
+@@ -1547,6 +1565,15 @@ esp_err_t rgb_manager_set_color(RGBManager_t *rgb_manager, int led_idx,
+     return ESP_OK;
+   }
+ 
++#if CONFIG_USE_APA102
++  /* Single 2-wire APA102: brightness comes from the colour magnitude. */
++  if (settings_get_rgb_mode(&G_Settings) == RGB_MODE_STEALTH) {
++    apa102_off();
++    return ESP_OK;
++  }
++  return apa102_set_rgb_auto(red, green, blue);
++#endif
++
+   if (settings_get_rgb_mode(&G_Settings) == RGB_MODE_STEALTH) {
+     // Always turn off all LEDs in stealth mode
+ 
