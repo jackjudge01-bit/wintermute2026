@@ -31,6 +31,7 @@ These entries were preserved and indexed; no tool below was started or upgraded.
 | mt | Catalog translation and normalization tools | `apps/mt/` | [README.md](../apps/mt/README.md) | Not started during consolidation |
 | ollama-benchmarks | Historical local model benchmark tools | `apps/ollama-benchmarks/` | [README.md](../apps/ollama-benchmarks/README.md) | Not started during consolidation |
 | openclaw-skills | Skill classification and taxonomy tools | `apps/openclaw-skills/` | [REPORT.md](../apps/openclaw-skills/REPORT.md) | Not started during consolidation |
+| openclaw-khan-lan-noauth | Local patch for Khan OpenClaw LAN access with authentication disabled | `apps/openclaw-khan-lan-noauth/` | See project README; run `apply_patch.py` as `khan` after package updates | Khan gateway: 18004 (LAN) |
 | openclaw-subagents | Historical OpenClaw routing investigations | `apps/openclaw-subagents/` | [README.md](../apps/openclaw-subagents/README.md) | Not started during consolidation |
 | performer-db | Forum extraction pipeline and related source snapshots; live data remains external | `apps/performer-db/` | [README.md](../apps/performer-db/README.md) | Not started during consolidation |
 | phone-node | Phone sensor collector and home ingestion code | `apps/phone-node/` | [README.md](../apps/phone-node/README.md) | Not started during consolidation |
